@@ -44,7 +44,7 @@
         <div id="bookingImageGallery" class="relative" data-asset-path="{{ asset('') }}">
           <!-- Main Image Display -->
           <div id="mainImageContainer" class="relative">
-            <img id="mainImage" src="https://via.placeholder.com/600x400?text=No+Image" alt="Property Image" 
+            <img id="mainImage" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjAwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg==" alt="Property Image" 
                  class="w-full h-80 md:h-96 lg:h-[500px] object-cover transition-transform duration-500">
             
             <!-- Navigation Arrows -->
@@ -176,10 +176,10 @@
         <h3 class="font-semibold text-lg mb-3">Send Inquiry</h3>
         <form id="inquiryForm" class="space-y-3">
           @csrf
-          <input type="hidden" name="property_id" value="{{ $property->id }}">
-          <input type="text" name="name" placeholder="Name" class="w-full border rounded p-2" value="{{ $user['name'] ?? '' }}" required>
-          <input type="email" name="email" placeholder="Email" class="w-full border rounded p-2" value="{{ $user['email'] ?? '' }}" required>
-          <input type="text" name="mobile" placeholder="Mobile" class="w-full border rounded p-2" value="{{ $user['contact_number'] ?? '' }}" required>
+          <input type="hidden" name="property_id" value="{{ $property->property_id }}">
+          <input type="text" name="name" placeholder="Name" class="w-full border rounded p-2" value="{{ isset($user) && is_array($user) && isset($user['name']) ? $user['name'] : '' }}" required>
+          <input type="email" name="email" placeholder="Email" class="w-full border rounded p-2" value="{{ isset($user) && is_array($user) && isset($user['email']) ? $user['email'] : '' }}" required>
+          <input type="text" name="mobile" placeholder="Mobile" class="w-full border rounded p-2" value="{{ isset($user) && is_array($user) && isset($user['contact_number']) ? $user['contact_number'] : '' }}" required>
           <textarea name="message" placeholder="Your message" class="w-full border rounded p-2" rows="4" required></textarea>
           <button type="submit" id="submitInquiry" class="w-full bg-gray-700 text-white py-2 rounded hover:bg-gray-800">Submit</button>
         </form>
@@ -252,7 +252,7 @@
       
       <form id="bookingForm">
         @csrf
-        <input type="hidden" name="property_id" value="{{ $property->id }}">
+        <input type="hidden" name="property_id" value="{{ $property->property_id }}">
         
         <div class="mb-6">
           <div class="flex items-center space-x-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100">
@@ -493,26 +493,21 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <div class="bg-white p-3 rounded-lg border border-gray-200">
                 <p class="text-xs text-gray-500 mb-1">Account Name</p>
-                <p class="font-medium text-sm">{{ $property->gcash_account_name ?? 'N/A' }}</p>
+                <p class="font-medium text-sm" id="gcash_account_name">{{ $property->gcash_account_name ?? 'N/A' }}</p>
               </div>
               <div class="bg-white p-3 rounded-lg border border-gray-200">
                 <p class="text-xs text-gray-500 mb-1">Account Number</p>
-                <p class="font-medium text-sm">{{ $property->gcash_account_number ?? 'N/A' }}</p>
+                <p class="font-medium text-sm" id="gcash_account_number">{{ $property->gcash_account_number ?? 'N/A' }}</p>
               </div>
             </div>
             
-            @if(isset($property->gcash_qr_code) && !empty($property->gcash_qr_code))
-            <div class="mb-5 flex flex-col items-center">
+            <div id="qrCodeContainer" class="mb-5 flex flex-col items-center" style="display: none;">
               <p class="text-sm text-gray-700 font-medium mb-3">Scan QR Code to Pay</p>
-              @if(Str::startsWith($property->gcash_qr_code, 'http'))
-                <img src="{{ $property->gcash_qr_code }}" alt="GCash QR Code" class="w-48 h-48 object-contain rounded-xl border-4 border-white p-4 bg-white shadow-lg" onerror="this.onerror=null; this.src='https://via.placeholder.com/150x150?text=QR+Error'">
-              @else
-                <img src="{{ asset('storage/' . $property->gcash_qr_code) }}" alt="GCash QR Code" class="w-48 h-48 object-contain rounded-xl border-4 border-white p-4 bg-white shadow-lg" onerror="this.onerror=null; this.src='https://via.placeholder.com/150x150?text=QR+Error'">
-              @endif
+              <img id="gcash_qr_code" alt="GCash QR Code" class="w-48 h-48 object-contain rounded-xl border-4 border-white p-4 bg-white shadow-lg" onerror="this.onerror=null; this.src='https://via.placeholder.com/150x150?text=QR+Error'">
               <p class="text-xs text-gray-600 mt-2 text-center">Open GCash app > Scan QR</p>
             </div>
-            @else
-            <div class="mb-5 flex flex-col items-center py-4">
+            
+            <div id="noQrCodeMessage" class="mb-5 flex flex-col items-center py-4" style="display: none;">
               <p class="text-sm text-gray-700 font-medium mb-3">QR Code Not Available</p>
               <div class="w-48 h-48 bg-gray-200 rounded-xl flex items-center justify-center border-2 border-gray-300">
                 <svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -520,11 +515,10 @@
                 </svg>
               </div>
             </div>
-            @endif
             
             <div class="mt-4">
               <label class="block text-gray-700 text-sm font-bold mb-2">GCash Reference Number</label>
-              <input type="text" id="paymentReference" name="payment_reference" placeholder="Enter 12-digit reference number" class="w-full px-4 py-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+              <input type="text" id="paymentReference" name="payment_reference" placeholder="Enter GCash reference number" class="w-full px-4 py-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
               <p class="mt-2 text-xs text-gray-500">Enter the reference number after completing your GCash payment</p>
             </div>
           </div>
@@ -662,7 +656,7 @@
           }
         } else {
           // Handle object format or fallback
-          imageUrl = imagePath.url || imagePath.path || 'https://via.placeholder.com/600x400?text=No+Image';
+          imageUrl = imagePath.url || imagePath.path || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjAwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg==';
         }
           
         mainImage.src = imageUrl;
@@ -693,7 +687,7 @@
             }
           } else {
             // Handle object format or fallback
-            imageUrl = image.url || image.path || 'https://via.placeholder.com/600x400?text=No+Image';
+            imageUrl = image.url || image.path || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjAwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg==';
           }
             
           const thumbnail = document.createElement('div');
@@ -1007,33 +1001,116 @@
               'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
             }
           })
-          .then(response => response.json())
+          .then(response => {
+            // Check if response is ok
+            if (!response.ok) {
+              throw new Error(`HTTP error! Status: ${response.status}`);
+            }
+            return response.json();
+          })
           .then(data => {
             if (data.success) {
-              // Populate payment modal with booking details
-              document.getElementById('booking_id').value = data.booking_id;
-              paymentPropertyName.textContent = data.property_name;
-              paymentPropertyLocation.textContent = data.property_location;
-              paymentTotalAmount.textContent = '₱' + parseFloat(data.total_amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-              paymentDepositAmount.textContent = '₱' + parseFloat(data.deposit_amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-              
-              // Set payment amount to deposit by default
-              paymentAmount.value = data.deposit_amount;
-              
-              // Add hidden input for booking data
-              let bookingDataInput = document.getElementById('booking_data');
-              if (!bookingDataInput) {
-                bookingDataInput = document.createElement('input');
-                bookingDataInput.type = 'hidden';
-                bookingDataInput.name = 'booking_data';
-                bookingDataInput.id = 'booking_data';
-                paymentForm.appendChild(bookingDataInput);
+              try {
+                // Debug: log the entire response data
+                console.log('Booking response data:', data);
+                
+                // Populate payment modal with booking details
+                const bookingIdInput = document.getElementById('booking_id');
+                // Try multiple ways to access the booking ID
+                let bookingId = null;
+                
+                // Check if booking_data exists and has booking_id
+                if (data.booking_data && data.booking_data.booking_id) {
+                  bookingId = data.booking_data.booking_id;
+                } 
+                // Check if booking_data is the booking object itself
+                else if (data.booking_data && data.booking_data.id) {
+                  bookingId = data.booking_data.id;
+                }
+                // Check if booking_id is directly in the response
+                else if (data.booking_id) {
+                  bookingId = data.booking_id;
+                }
+                
+                if (bookingIdInput && bookingId) {
+                  bookingIdInput.value = bookingId;
+                  console.log('Booking ID set in payment modal:', bookingId);
+                } else {
+                  console.error('Failed to set booking ID in payment modal', {
+                    bookingIdInput: bookingIdInput,
+                    bookingData: data.booking_data,
+                    bookingId: bookingId,
+                    fullResponse: data
+                  });
+                  // Show an error and prevent proceeding to payment
+                  alert('Error: Could not retrieve booking information. Please try booking again.');
+                  return;
+                }
+                
+                const propertyNameElement = document.getElementById('payment_property_name');
+                if (propertyNameElement && data.property_name) {
+                  propertyNameElement.textContent = data.property_name;
+                }
+                
+                const propertyLocationElement = document.getElementById('payment_property_location');
+                if (propertyLocationElement && data.property_location) {
+                  propertyLocationElement.textContent = data.property_location;
+                }
+                
+                const totalAmountElement = document.getElementById('payment_total_amount');
+                if (totalAmountElement && data.total_amount) {
+                  totalAmountElement.textContent = '₱' + parseFloat(data.total_amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                }
+                
+                const depositAmountElement = document.getElementById('payment_deposit_amount');
+                if (depositAmountElement && data.deposit_amount) {
+                  depositAmountElement.textContent = '₱' + parseFloat(data.deposit_amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                }
+                
+                // Set payment amount to deposit by default
+                const paymentAmountInput = document.getElementById('payment_amount');
+                if (paymentAmountInput && data.deposit_amount) {
+                  paymentAmountInput.value = data.deposit_amount;
+                }
+                
+                // Update GCash details in payment modal
+                if (data.gcash_details) {
+                  const accountNameElement = document.getElementById('gcash_account_name');
+                  if (accountNameElement) {
+                    accountNameElement.textContent = data.gcash_details.account_name || 'N/A';
+                  }
+                  
+                  const accountNumberElement = document.getElementById('gcash_account_number');
+                  if (accountNumberElement) {
+                    accountNumberElement.textContent = data.gcash_details.account_number || 'N/A';
+                  }
+                  
+                  // Handle QR code display
+                  const qrCodeContainer = document.getElementById('qrCodeContainer');
+                  const noQrCodeMessage = document.getElementById('noQrCodeMessage');
+                  const qrCodeImage = document.getElementById('gcash_qr_code');
+                  
+                  if (data.gcash_details.qr_code && qrCodeImage) {
+                    qrCodeImage.src = data.gcash_details.qr_code;
+                    if (qrCodeContainer) qrCodeContainer.style.display = 'flex';
+                    if (noQrCodeMessage) noQrCodeMessage.style.display = 'none';
+                  } else {
+                    if (qrCodeContainer) qrCodeContainer.style.display = 'none';
+                    if (noQrCodeMessage) noQrCodeMessage.style.display = 'flex';
+                  }
+                }
+                
+                // Hide booking modal and show payment modal
+                if (bookingModal) bookingModal.classList.add('hidden');
+                if (paymentModal) paymentModal.classList.remove('hidden');
+              } catch (e) {
+                console.error('Error populating payment modal:', e);
+                alert('Booking created successfully! Please proceed to payment.');
+                // Try to redirect to payment or bookings page
+                if (data.redirect_url) {
+                  window.location.href = data.redirect_url;
+                }
               }
-              bookingDataInput.value = JSON.stringify(data.booking_data);
-              
-              // Hide booking modal and show payment modal
-              bookingModal.classList.add('hidden');
-              paymentModal.classList.remove('hidden');
             } else {
               alert(data.message || 'An error occurred. Please try again.');
             }
@@ -1067,18 +1144,34 @@
           // Get form data
           const formData = new FormData(paymentForm);
           
+          // Log form data for debugging
+          console.log('Form data being sent:');
+          for (let [key, value] of formData.entries()) {
+            console.log(key, value);
+          }
+          
           // Add the reference number (required for GCash)
           const paymentReference = document.getElementById('paymentReference').value;
           if (!paymentReference.trim()) {
             alert('Please enter the GCash reference number.');
             return;
           }
-          formData.append('payment_reference', paymentReference);
+          // Note: We don't need to append payment_reference here since it's already in the form
+          // The input field with name="payment_reference" is already included in formData
           
-          // Ensure booking_data is included
-          const bookingDataInput = document.getElementById('booking_data');
-          if (bookingDataInput && bookingDataInput.value) {
-            formData.append('booking_data', bookingDataInput.value);
+          // Ensure booking_id is included
+          const bookingIdInput = document.getElementById('booking_id');
+          console.log('Booking ID input element:', bookingIdInput);
+          console.log('Booking ID input value:', bookingIdInput ? bookingIdInput.value : 'N/A');
+          
+          if (bookingIdInput && bookingIdInput.value) {
+            // Already included in formData, but let's make sure it's properly set
+            formData.set('booking_id', bookingIdInput.value);
+            console.log('Booking ID set to:', bookingIdInput.value);
+          } else {
+            console.error('Booking ID is missing or empty');
+            alert('Booking ID is missing. Please try again.');
+            return;
           }
           
           // Disable submit button and show loading state
@@ -1095,23 +1188,58 @@
               'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
             }
           })
-          .then(response => response.json())
+          .then(response => {
+            // Check if response is ok
+            if (!response.ok) {
+              // If it's a validation error (422), try to get the error details
+              if (response.status === 422) {
+                return response.json().then(errorData => {
+                  throw new Error(`Validation Error: ${errorData.message || 'Invalid data provided'}`);
+                });
+              }
+              throw new Error(`HTTP error! Status: ${response.status}`);
+            }
+            return response.json();
+          })
           .then(data => {
             if (data.success) {
-              // Show success modal
-              successBookingReference.textContent = 'Booking Reference: ' + data.booking_reference;
-              paymentModal.classList.add('hidden');
-              successModal.classList.remove('hidden');
-              
-              // Show GCash payment instructions
-              document.getElementById('paymentInstructions').classList.remove('hidden');
+              try {
+                // Show success modal
+                const successRefElement = document.getElementById('success_booking_reference');
+                if (successRefElement) {
+                  successRefElement.textContent = 'Booking Reference: ' + (data.booking_reference || 'N/A');
+                }
+                
+                // Hide payment modal and show success modal
+                if (paymentModal) {
+                  paymentModal.classList.add('hidden');
+                }
+                
+                if (successModal) {
+                  successModal.classList.remove('hidden');
+                } else {
+                  console.error('Success modal not found');
+                  // Fallback: redirect to bookings page
+                  window.location.href = data.redirect_url || '{{ route("client.bookings") }}';
+                }
+                
+                // Show GCash payment instructions
+                const paymentInstructions = document.getElementById('paymentInstructions');
+                if (paymentInstructions) {
+                  paymentInstructions.classList.remove('hidden');
+                }
+              } catch (e) {
+                console.error('Error showing success modal:', e);
+                alert('Payment successful! Redirecting to your bookings...');
+                window.location.href = data.redirect_url || '{{ route("client.bookings") }}';
+              }
             } else {
               alert(data.message || 'Payment failed. Please try again.');
             }
           })
           .catch(error => {
             console.error('Error:', error);
-            alert('An error occurred during payment. Please try again.');
+            alert('An error occurred during payment processing: ' + error.message);
           })
           .finally(() => {
             // Re-enable submit button

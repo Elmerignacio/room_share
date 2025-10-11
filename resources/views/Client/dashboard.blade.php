@@ -45,8 +45,8 @@
             </div>
             <div class="flex items-start gap-6">
               <div class="flex-shrink-0">
-                @if(isset($user['avatar']) && $user['avatar'])
-                  <img src="{{ $user['avatar'] }}" alt="Profile Photo" class="w-24 h-24 rounded-xl object-cover">
+                @if(isset($user->avatar) && $user->avatar)
+                  <img src="{{ $user->avatar }}" alt="Profile Photo" class="w-24 h-24 rounded-xl object-cover">
                 @else
                   <div class="bg-gray-200 border-2 border-dashed rounded-xl w-24 h-24 flex items-center justify-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -61,7 +61,7 @@
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
                 <div>
                   <p class="text-sm text-gray-500">Full Name</p>
-                  <p class="font-medium">{{ $user['name'] }}</p>
+                  <p class="font-medium">{{ $user->name }}</p>
                 </div>
                 <div>
                   <p class="text-sm text-gray-500">Member Since</p>
@@ -77,14 +77,14 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="bg-gray-50 p-4 rounded-lg">
                 <p class="text-sm text-gray-500">Email Address</p>
-                <p class="font-medium">{{ $user['email'] }}</p>
+                <p class="font-medium">{{ $user->email }}</p>
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 mt-2">
                   Verified
                 </span>
               </div>
               <div class="bg-gray-50 p-4 rounded-lg">
                 <p class="text-sm text-gray-500">Phone Number</p>
-                <p class="font-medium">{{ $user['contact_number'] ?? 'Not provided' }}</p>
+                <p class="font-medium">{{ $user->contact_number ?? 'Not provided' }}</p>
                 <a href="#" class="text-blue-600 text-sm hover:underline mt-1 inline-block">Add phone number</a>
               </div>
             </div>

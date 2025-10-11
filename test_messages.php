@@ -34,8 +34,18 @@ try {
 // Test 3: Insert a test message
 echo "\nTest 3: Inserting a test message...\n";
 try {
-    $testData = [
+    // First create a test user
+    $userId = DB::table('users')->insertGetId([
+        'name' => 'Test User',
         'email' => 'test@example.com',
+        'password' => bcrypt('password'),
+        'role' => 'client',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    
+    $testData = [
+        'user_id' => $userId,
         'name' => 'Test Client',
         'message' => 'This is a test message',
         'sender_type' => 'client',
@@ -48,7 +58,7 @@ try {
     echo $result ? "PASS: Test message inserted successfully\n" : "FAIL: Failed to insert test message\n";
     
     // Retrieve the message
-    $message = DB::table('messages')->where('email', 'test@example.com')->first();
+    $message = DB::table('messages')->where('user_id', $userId)->first();
     if ($message) {
         echo "PASS: Retrieved test message\n";
         echo "  Message: {$message->message}\n";
@@ -57,9 +67,10 @@ try {
         echo "FAIL: Could not retrieve test message\n";
     }
     
-    // Clean up test message
-    DB::table('messages')->where('email', 'test@example.com')->delete();
-    echo "Cleaned up test message\n";
+    // Clean up test message and user
+    DB::table('messages')->where('user_id', $userId)->delete();
+    DB::table('users')->where('user_id', $userId)->delete();
+    echo "Cleaned up test message and user\n";
     
 } catch (Exception $e) {
     echo "ERROR: " . $e->getMessage() . "\n";

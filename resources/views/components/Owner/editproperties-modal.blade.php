@@ -1,17 +1,16 @@
 <!-- Edit Modal -->
-<div id="editModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center hidden z-50 overflow-y-auto">
-  <div class="bg-gradient-to-br from-white to-gray-50 w-full max-w-md md:max-w-4xl lg:max-w-6xl rounded-3xl shadow-2xl p-6 md:p-8 lg:p-10 relative overflow-y-auto max-h-[90vh] my-8 border border-gray-100 transform transition-all duration-300 hover:shadow-3xl hover:scale-[1.01] hover:border-gray-200">
+<div id="editModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center hidden z-50 overflow-y-auto">
+  <div class="bg-gray-800/90 backdrop-blur-lg border border-gray-700 rounded-xl shadow-2xl w-full max-w-md md:max-w-4xl lg:max-w-6xl p-6 md:p-8 lg:p-10 relative overflow-y-auto max-h-[90vh] my-8 transform transition-all duration-300 hover:shadow-3xl hover:scale-[1.01]">
 
 <img id="editModalImage"
-     src="https://via.placeholder.com/350x180"
-     class="w-full h-40 object-cover rounded-lg mb-3 cursor-pointer hover:shadow-lg hover:scale-[1.02] transform transition-all duration-300 hover:brightness-110"
+     src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzUwIiBoZWlnaHQ9IjE4MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMzUwIiBoZWlnaHQ9IjE4MCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjE3NSIgeT0iOTAiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxOCIgZmlsbD0iIzlDQTNBRiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+SW1hZ2UgTm90IEZvdW5kPC90ZXh0Pjwvc3ZnPg=="
+     class="w-full h-40 object-cover rounded-lg mb-3 cursor-pointer hover:shadow-lg hover:scale-[1.02] transform transition-all duration-300 hover:brightness-110 border border-gray-700"
      data-images='[]'>
 
 <script>
 // This event listener is handled in the main edit modal section, so we don't need a duplicate
 // The duplicate was causing conflicts with image display
 </script>
-
 
 <div id="imageLightbox" class="fixed inset-0 bg-black bg-opacity-95 hidden z-50 flex flex-col items-center justify-center">
     <!-- Header with close button -->
@@ -51,7 +50,7 @@
         <div class="flex justify-center items-center space-x-3">
             <!-- Replace Image -->
             <input type="file" class="replaceImageInput hidden" accept="image/*" id="replaceImageInput-dynamic">
-            <button class="replaceImageBtn bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl flex items-center space-x-2 transition-all duration-200 transform hover:scale-105 shadow-xl border border-blue-500 hover:border-blue-400" 
+            <button class="replaceImageBtn bg-gradient-to-r from-cyan-600/30 to-blue-600/30 hover:from-cyan-500/40 hover:to-blue-500/40 border border-cyan-500/30 text-cyan-300 px-5 py-3 rounded-xl flex items-center space-x-2 transition-all duration-200 transform hover:scale-105 shadow-xl" 
                     id="replaceImageBtn-dynamic">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
@@ -61,7 +60,7 @@
             
             <!-- Add More Images -->
             <input type="file" class="addMoreImagesInput hidden" accept="image/*" multiple id="addMoreImagesInput-dynamic">
-            <button class="addMoreImagesBtn bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-xl flex items-center space-x-2 transition-all duration-200 transform hover:scale-105 shadow-xl border border-green-500 hover:border-green-400" 
+            <button class="addMoreImagesBtn bg-gradient-to-r from-green-600/30 to-emerald-600/30 hover:from-green-500/40 hover:to-emerald-500/40 border border-green-500/30 text-green-300 px-5 py-3 rounded-xl flex items-center space-x-2 transition-all duration-200 transform hover:scale-105 shadow-xl" 
                     id="addMoreImagesBtn-dynamic">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m0 0H6"></path>
@@ -70,7 +69,7 @@
             </button>
             
             <!-- Delete Image -->
-            <button class="deleteImageBtn bg-red-600 hover:bg-red-700 text-white px-5 py-3 rounded-xl flex items-center space-x-2 transition-all duration-200 transform hover:scale-105 shadow-xl border border-red-500 hover:border-red-400" 
+            <button class="deleteImageBtn bg-gradient-to-r from-red-600/30 to-orange-600/30 hover:from-red-500/40 hover:to-orange-500/40 border border-red-500/30 text-red-300 px-5 py-3 rounded-xl flex items-center space-x-2 transition-all duration-200 transform hover:scale-105 shadow-xl" 
                     id="deleteImageBtn-dynamic">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
@@ -453,47 +452,43 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
-
-
-
-
-    <h2 class="text-lg font-bold mb-3 text-gray-800 hover:text-blue-600 transition-colors duration-300 cursor-default">Edit Apartment</h2>
+    <h2 class="text-lg font-bold mb-3 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Edit Apartment</h2>
 
     <form id="editForm" class="space-y-6" enctype="multipart/form-data">
       <!-- Property Name Field -->
       <div class="space-y-2">
-        <label class="flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer hover:text-blue-600 transition-colors duration-300">
-          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <label class="flex items-center gap-2 text-sm font-semibold text-cyan-300 cursor-pointer hover:text-cyan-400 transition-colors duration-300">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-6m-2-2V7m-2 0H7m8 0v10M7 7h2m0 0v2m0-2h2"></path>
           </svg>
           Property Name
         </label>
-        <input type="text" id="editModalName" placeholder="Enter property name" class="w-full px-4 py-3 bg-gradient-to-r from-blue-50 to-white border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all duration-300 text-sm font-medium hover:shadow-md hover:bg-gradient-to-r hover:from-blue-100 hover:to-blue-50 hover:border-blue-300 hover:scale-[1.02] transform">
+        <input type="text" id="editModalName" placeholder="Enter property name" class="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/20 transition-all duration-300 text-white placeholder-gray-400 hover:bg-gray-700/70">
       </div>
 
       <!-- Location Field -->
       <div class="space-y-2">
-        <label class="flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer hover:text-emerald-600 transition-colors duration-300">
-          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <label class="flex items-center gap-2 text-sm font-semibold text-emerald-300 cursor-pointer hover:text-emerald-400 transition-colors duration-300">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
           </svg>
           Location (Barangay/Area)
         </label>
         <input type="text" id="editModalLocation" name="location" placeholder="Enter barangay or area"
-               class="w-full px-4 py-3 bg-gradient-to-r from-emerald-50 to-white border-2 border-gray-200 rounded-xl focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 transition-all duration-300 text-sm font-medium hover:shadow-md hover:bg-gradient-to-r hover:from-emerald-100 hover:to-emerald-50 hover:border-emerald-300 hover:scale-[1.02] transform">
+               class="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 transition-all duration-300 text-white placeholder-gray-400 hover:bg-gray-700/70">
       </div>
 
       <!-- Location Section -->
       <div class="space-y-3">
-        <label class="flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer hover:text-emerald-600 transition-colors duration-300">
-          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <label class="flex items-center gap-2 text-sm font-semibold text-emerald-300 cursor-pointer hover:text-emerald-400 transition-colors duration-300">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
           </svg>
           Select Location (Gingoog City Only)
         </label>
-        <div id="editPropertyMap" class="w-full h-64 border-2 border-gray-200 rounded-xl shadow-sm hover:shadow-lg hover:border-gray-300 transition-all duration-300 mb-2 hover:scale-[1.01] transform"></div>
+        <div id="editPropertyMap" class="w-full h-64 border border-gray-600 rounded-lg shadow-sm hover:shadow-lg transition-all duration-300 mb-2"></div>
         <input type="hidden" id="editLatitude" name="latitude">
         <input type="hidden" id="editLongitude" name="longitude">
       </div>
@@ -502,33 +497,30 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Rental Type -->
         <div class="space-y-2">
-          <label class="flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer hover:text-blue-600 transition-colors duration-300">
-            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <label class="flex items-center gap-2 text-sm font-semibold text-blue-300 cursor-pointer hover:text-blue-400 transition-colors duration-300">
+            <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
             </svg>
             Rental Type
           </label>
-          <select id="editModalRental_Type" name="rental_type" required class="w-full px-4 py-3 bg-gradient-to-r from-gray-50 to-white border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all duration-300 text-sm font-medium hover:shadow-md hover:bg-gradient-to-r hover:from-blue-50 hover:to-white hover:border-blue-300 hover:scale-[1.02] transform cursor-pointer">
-            <option value="">Select Rental Type</option>
-            <option value="Long term rentals">Long term rentals</option>
-            <option value="Short term rentals">Short term rentals</option>
-            <option value="Daily rentals">Daily rentals</option>
+          <select id="editModalRental_Type" name="rental_type" required class="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300 text-white cursor-pointer hover:bg-gray-700/70">
+            <option value="" class="bg-gray-700">Select Rental Type</option>
+            <option value="Long term rentals" class="bg-gray-700">Long term rentals</option>
+            <option value="Daily rentals" class="bg-gray-700">Daily rentals</option>
           </select>
         </div>
 
         <!-- Property Type -->
         <div class="space-y-2">
-          <label class="flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer hover:text-purple-600 transition-colors duration-300">
-            <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <label class="flex items-center gap-2 text-sm font-semibold text-purple-300 cursor-pointer hover:text-purple-400 transition-colors duration-300">
+            <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z"></path>
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 21l8-8-8-8"></path>
             </svg>
             Property Type
           </label>
-          <select id="editModalProperty_Type" name="property_type" required class="w-full px-4 py-3 bg-gradient-to-r from-gray-50 to-white border-2 border-gray-200 rounded-xl focus:border-purple-500 focus:ring-4 focus:ring-purple-100 transition-all duration-300 text-sm font-medium hover:shadow-md hover:bg-gradient-to-r hover:from-purple-50 hover:to-white hover:border-purple-300 hover:scale-[1.02] transform cursor-pointer">
-            <option value="">Select Property Type</option>
-            <option value="Apartment & Condo">Apartment & Condo</option>
-            <option value="House">House</option>
+          <select id="editModalProperty_Type" name="property_type" required class="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg focus:border-purple-500 focus:ring-4 focus:ring-purple-500/20 transition-all duration-300 text-white cursor-pointer hover:bg-gray-700/70">
+            <option value="Apartment" class="bg-gray-700">Apartment</option>
           </select>
         </div>
       </div>
@@ -537,29 +529,29 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Price -->
         <div class="space-y-2">
-          <label class="flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer hover:text-green-600 transition-colors duration-300">
-            <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <label class="flex items-center gap-2 text-sm font-semibold text-green-300 cursor-pointer hover:text-green-400 transition-colors duration-300">
+            <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
             </svg>
             <span id="editModalPriceLabel">Monthly Rent</span>
           </label>
           <div class="relative">
-            <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-green-600 font-bold text-lg">₱</span>
-            <input type="number" id="editModalPrice" placeholder="Enter price" class="w-full pl-8 pr-4 py-3 bg-gradient-to-r from-green-50 to-white border-2 border-gray-200 rounded-xl focus:border-green-500 focus:ring-4 focus:ring-green-100 transition-all duration-300 text-sm font-medium hover:shadow-md hover:bg-gradient-to-r hover:from-green-100 hover:to-green-50 hover:border-green-300 hover:scale-[1.02] transform">
+            <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-green-400 font-bold text-lg">₱</span>
+            <input type="number" id="editModalPrice" placeholder="Enter price" class="w-full pl-8 pr-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg focus:border-green-500 focus:ring-4 focus:ring-green-500/20 transition-all duration-300 text-white placeholder-gray-400 hover:bg-gray-700/70">
           </div>
         </div>
 
         <!-- Size -->
         <div class="space-y-2">
-          <label class="flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer hover:text-orange-600 transition-colors duration-300">
-            <svg class="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <label class="flex items-center gap-2 text-sm font-semibold text-orange-300 cursor-pointer hover:text-orange-400 transition-colors duration-300">
+            <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
             </svg>
             Property Size
           </label>
           <div class="relative">
-            <input type="number" id="editModalArea" placeholder="Enter area" class="w-full pr-12 pl-4 py-3 bg-gradient-to-r from-orange-50 to-white border-2 border-gray-200 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-100 transition-all duration-300 text-sm font-medium hover:shadow-md hover:bg-gradient-to-r hover:from-orange-100 hover:to-orange-50 hover:border-orange-300 hover:scale-[1.02] transform">
-            <span class="absolute right-3 top-1/2 transform -translate-y-1/2 text-orange-600 font-semibold text-sm">sqft</span>
+            <input type="number" id="editModalArea" placeholder="Enter area" class="w-full pr-12 pl-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg focus:border-orange-500 focus:ring-4 focus:ring-orange-500/20 transition-all duration-300 text-white placeholder-gray-400 hover:bg-gray-700/70">
+            <span class="absolute right-3 top-1/2 transform -translate-y-1/2 text-orange-400 font-semibold text-sm">sqft</span>
           </div>
         </div>
       </div>
@@ -568,51 +560,51 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Bedrooms -->
         <div class="space-y-2">
-          <label class="flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer hover:text-indigo-600 transition-colors duration-300">
-            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <label class="flex items-center gap-2 text-sm font-semibold text-indigo-300 cursor-pointer hover:text-indigo-400 transition-colors duration-300">
+            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z"></path>
             </svg>
             Bedrooms
           </label>
-          <input type="number" id="editModalBedrooms" placeholder="Number of bedrooms" class="w-full px-4 py-3 bg-gradient-to-r from-indigo-50 to-white border-2 border-gray-200 rounded-xl focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 transition-all duration-300 text-sm font-medium hover:shadow-md hover:bg-gradient-to-r hover:from-indigo-100 hover:to-indigo-50 hover:border-indigo-300 hover:scale-[1.02] transform">
+          <input type="number" id="editModalBedrooms" placeholder="Number of bedrooms" class="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 transition-all duration-300 text-white placeholder-gray-400 hover:bg-gray-700/70">
         </div>
 
         <!-- Bathrooms -->
         <div class="space-y-2">
-          <label class="flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer hover:text-cyan-600 transition-colors duration-300">
-            <svg class="w-4 h-4 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <label class="flex items-center gap-2 text-sm font-semibold text-cyan-300 cursor-pointer hover:text-cyan-400 transition-colors duration-300">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"></path>
             </svg>
             Bathrooms
           </label>
-          <input type="number" id="editModalBathrooms" placeholder="Number of bathrooms" class="w-full px-4 py-3 bg-gradient-to-r from-cyan-50 to-white border-2 border-gray-200 rounded-xl focus:border-cyan-500 focus:ring-4 focus:ring-cyan-100 transition-all duration-300 text-sm font-medium hover:shadow-md hover:bg-gradient-to-r hover:from-cyan-100 hover:to-cyan-50 hover:border-cyan-300 hover:scale-[1.02] transform">
+          <input type="number" id="editModalBathrooms" placeholder="Number of bathrooms" class="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/20 transition-all duration-300 text-white placeholder-gray-400 hover:bg-gray-700/70">
         </div>
       </div>
 
       <!-- Status -->
       <div class="space-y-2">
-        <label class="flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer hover:text-yellow-600 transition-colors duration-300">
-          <svg class="w-4 h-4 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <label class="flex items-center gap-2 text-sm font-semibold text-yellow-300 cursor-pointer hover:text-yellow-400 transition-colors duration-300">
+          <svg class="w-4 h-4 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path>
           </svg>
           Property Status
         </label>
-        <select id="editModalStatus" class="w-full px-4 py-3 bg-gradient-to-r from-yellow-50 to-white border-2 border-gray-200 rounded-xl focus:border-yellow-500 focus:ring-4 focus:ring-yellow-100 transition-all duration-300 text-sm font-medium hover:shadow-md opacity-60 cursor-not-allowed" disabled>
-          <option>Pending</option>
-          <option>available</option>
+        <select id="editModalStatus" class="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg focus:border-yellow-500 focus:ring-4 focus:ring-yellow-500/20 transition-all duration-300 text-white opacity-60 cursor-not-allowed" disabled>
+          <option class="bg-gray-700">Pending</option>
+          <option class="bg-gray-700">available</option>
         </select>
       </div>
 
       <!-- Action Buttons -->
-      <div class="flex justify-end gap-4 pt-6 border-t border-gray-100">
+      <div class="flex justify-end gap-4 pt-6 border-t border-gray-700">
         <button type="button" onclick="document.getElementById('editModal').classList.add('hidden')" 
-                class="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-gray-100 to-gray-200 hover:from-gray-200 hover:to-gray-300 text-gray-700 font-semibold rounded-xl transition-all duration-300 hover:scale-105 hover:shadow-lg">
+                class="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-gray-600/30 to-gray-700/30 hover:from-gray-500/40 hover:to-gray-600/40 border border-gray-600 text-gray-300 font-semibold rounded-lg transition-all duration-300 hover:scale-105">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
           Cancel
         </button>
-        <button type="submit" id="editSaveBtn" class="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold rounded-xl transition-all duration-300 hover:scale-105 hover:shadow-lg">
+        <button type="submit" id="editSaveBtn" class="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-cyan-600/30 to-blue-600/30 hover:from-cyan-500/40 hover:to-blue-500/40 border border-cyan-500/30 text-cyan-300 font-semibold rounded-lg transition-all duration-300 hover:scale-105">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
           </svg>
@@ -629,34 +621,34 @@ document.addEventListener('DOMContentLoaded', () => {
 <x-successmodalforall/>
 
 <!-- Enhanced Confirmation Modal -->
-<div id="confirmModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-300">
-  <div class="bg-gradient-to-br from-white to-gray-50 w-full max-w-md mx-4 p-8 rounded-3xl shadow-2xl text-center border border-gray-100 transform transition-all duration-300 scale-95 hover:scale-100">
+<div id="confirmModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-300">
+  <div class="bg-gray-800/90 backdrop-blur-lg border border-gray-700 w-full max-w-md mx-4 p-8 rounded-xl shadow-2xl text-center transform transition-all duration-300 scale-95 hover:scale-100">
     <!-- Icon -->
-    <div class="w-16 h-16 bg-gradient-to-br from-amber-100 to-orange-100 rounded-full flex items-center justify-center mx-auto mb-6">
-      <svg class="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <div class="w-16 h-16 bg-gradient-to-br from-amber-500/20 to-orange-500/20 rounded-full flex items-center justify-center mx-auto mb-6 border border-amber-500/30">
+      <svg class="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.464 0L4.35 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
       </svg>
     </div>
     
     <!-- Title and Message -->
-    <h2 class="text-2xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent mb-3">
+    <h2 class="text-2xl font-bold bg-gradient-to-r from-gray-200 to-gray-400 bg-clip-text text-transparent mb-3">
       Confirm Changes
     </h2>
-    <p class="text-gray-600 mb-8 leading-relaxed">
+    <p class="text-gray-300 mb-8 leading-relaxed">
       Are you sure you want to save these property changes?
     </p>
     
     <!-- Action Buttons -->
     <div class="flex justify-center gap-4">
       <button id="confirmBtn"
-              class="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-teal-600 to-teal-700 hover:from-teal-700 hover:to-teal-800 text-white font-semibold rounded-xl transition-all duration-300 hover:scale-105 hover:shadow-lg">
+              class="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-cyan-600/30 to-blue-600/30 hover:from-cyan-500/40 hover:to-blue-500/40 border border-cyan-500/30 text-cyan-300 font-semibold rounded-lg transition-all duration-300 hover:scale-105">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
         </svg>
         Yes, Save
       </button>
       <button id="cancelBtn"
-              class="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-gray-300 to-gray-400 hover:from-gray-400 hover:to-gray-500 text-gray-800 font-semibold rounded-xl transition-all duration-300 hover:scale-105 hover:shadow-lg">
+              class="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-gray-600/30 to-gray-700/30 hover:from-gray-500/40 hover:to-gray-600/40 border border-gray-600 text-gray-300 font-semibold rounded-lg transition-all duration-300 hover:scale-105">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
         </svg>
@@ -891,7 +883,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 images: window.editModalImages
             });
 
-            modalImage.src = window.editModalImages[0] || 'https://via.placeholder.com/350x180';
+            modalImage.src = window.editModalImages[0] || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzUwIiBoZWlnaHQ9IjE4MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMzUwIiBoZWlnaHQ9IjE4MCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjE3NSIgeT0iOTAiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxOCIgZmlsbD0iIzlDQTNBRiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Tm8gSW1hZ2U8L3RleHQ+PC9zdmc+';
             modalImage.dataset.images = JSON.stringify(images);
 
             // Click on modal image opens lightbox
@@ -992,6 +984,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const lat = this.dataset.latitude ? parseFloat(this.dataset.latitude) : 8.85;
             const lon = this.dataset.longitude ? parseFloat(this.dataset.longitude) : 125.09;
+
+            // Set the hidden latitude and longitude fields
+            document.getElementById('editLatitude').value = lat;
+            document.getElementById('editLongitude').value = lon;
 
             setTimeout(() => {
                 if (!editMap) initEditMap(lat, lon);
@@ -1149,14 +1145,40 @@ if (lightbox) {
             formData.append('bedrooms', document.getElementById('editModalBedrooms').value);
             formData.append('bathrooms', document.getElementById('editModalBathrooms').value);
             formData.append('area', document.getElementById('editModalArea').value);
-            formData.append('status', document.getElementById('editModalStatus').value);
+            
+            // Only append status if it has a value
+            const statusValue = document.getElementById('editModalStatus').value;
+            if (statusValue) {
+                formData.append('status', statusValue);
+            }
+            
             formData.append('_token', csrfToken);
+            
+            // Log the form data for debugging
+            console.log('Form data being sent:', {
+                apartment: document.getElementById('editModalName').value,
+                location: document.getElementById('editModalLocation').value,
+                latitude: document.getElementById('editLatitude').value,
+                longitude: document.getElementById('editLongitude').value,
+                price: price,
+                rental_type: document.getElementById('editModalRental_Type').value,
+                property_type: document.getElementById('editModalProperty_Type').value,
+                bedrooms: document.getElementById('editModalBedrooms').value,
+                bathrooms: document.getElementById('editModalBathrooms').value,
+                area: document.getElementById('editModalArea').value,
+                status: statusValue
+            });
 
             fetch(`/owner/properties/update/${propertyId}`, {
                 method: 'POST',
                 body: formData
             })
-            .then(res => res.json())
+            .then(res => {
+                if (!res.ok) {
+                    throw new Error(`HTTP error! status: ${res.status}`);
+                }
+                return res.json();
+            })
             .then(response => {
                 if(response.success){
                     document.getElementById('editModal').classList.add('hidden');
@@ -1173,12 +1195,23 @@ if (lightbox) {
 
                     document.getElementById('successModal').classList.remove('hidden');
                 } else {
-                    alert('Failed to update property.');
+                    // Handle validation errors
+                    if (response.errors) {
+                        let errorMessages = [];
+                        for (let field in response.errors) {
+                            errorMessages.push(field + ': ' + response.errors[field].join(', '));
+                        }
+                        alert('Validation failed: ' + errorMessages.join('; '));
+                        console.error('Validation errors:', response.errors);
+                    } else {
+                        alert('Failed to update property: ' + (response.error || 'Unknown error'));
+                        console.error('Server error:', response);
+                    }
                 }
             })
             .catch(err => {
-                console.error(err);
-                alert("Something went wrong while saving.");
+                console.error('Network error:', err);
+                alert("Something went wrong while saving: " + err.message);
             });
         };
     });

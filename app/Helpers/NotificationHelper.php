@@ -9,10 +9,10 @@ class NotificationHelper
     /**
      * Create a new notification
      */
-    public static function create($userEmail, $type, $title, $message, $data = null)
+    public static function create($userId, $type, $title, $message, $data = null)
     {
         return DB::table('notifications')->insert([
-            'user_email' => $userEmail,
+            'user_id' => $userId,
             'type' => $type,
             'title' => $title,
             'message' => $message,
@@ -26,10 +26,10 @@ class NotificationHelper
     /**
      * Get unread notifications count for user
      */
-    public static function getUnreadCount($userEmail)
+    public static function getUnreadCount($userId)
     {
         return DB::table('notifications')
-            ->where('user_email', $userEmail)
+            ->where('user_id', $userId)
             ->where('is_read', false)
             ->count();
     }
@@ -37,10 +37,10 @@ class NotificationHelper
     /**
      * Get all notifications for user
      */
-    public static function getUserNotifications($userEmail, $limit = 10)
+    public static function getUserNotifications($userId, $limit = 10)
     {
         return DB::table('notifications')
-            ->where('user_email', $userEmail)
+            ->where('user_id', $userId)
             ->orderBy('created_at', 'desc')
             ->limit($limit)
             ->get();
@@ -52,7 +52,7 @@ class NotificationHelper
     public static function markAsRead($notificationId)
     {
         return DB::table('notifications')
-            ->where('id', $notificationId)
+            ->where('notification_id', $notificationId)
             ->update([
                 'is_read' => true,
                 'updated_at' => now()
@@ -62,10 +62,25 @@ class NotificationHelper
     /**
      * Mark all notifications as read for user
      */
-    public static function markAllAsRead($userEmail)
+    public static function markAllAsRead($userId)
     {
         return DB::table('notifications')
-            ->where('user_email', $userEmail)
+            ->where('user_id', $userId)
+            ->where('is_read', false)
+            ->update([
+                'is_read' => true,
+                'updated_at' => now()
+            ]);
+    }
+
+    /**
+     * Mark all notifications of a specific type as read for user
+     */
+    public static function markTypeAsRead($userId, $type)
+    {
+        return DB::table('notifications')
+            ->where('user_id', $userId)
+            ->where('type', $type)
             ->where('is_read', false)
             ->update([
                 'is_read' => true,
@@ -76,7 +91,7 @@ class NotificationHelper
     /**
      * Create property approval notification
      */
-    public static function createPropertyApprovalNotification($propertyOwnerEmail, $propertyData, $status)
+    public static function createPropertyApprovalNotification($userId, $propertyData, $status)
     {
         if ($status === 'Available') {
             $title = 'Property Approved! 🎉';
@@ -90,7 +105,7 @@ class NotificationHelper
         }
 
         return self::create(
-            $propertyOwnerEmail,
+            $userId,
             'property_status_update',
             $title,
             $message,
@@ -106,7 +121,7 @@ class NotificationHelper
     /**
      * Create property request notification for admin
      */
-    public static function createPropertyRequestNotification($ownerName, $ownerEmail, $propertyData)
+    public static function createPropertyRequestNotification($ownerName, $userId, $propertyData)
     {
         $title = 'New Property Request 📋';
         $message = "New property submission from {$ownerName} requires your review:\n\n" .
@@ -120,17 +135,17 @@ class NotificationHelper
                    "📐 Area: {$propertyData['area']} sqft";
 
         // Send notification to all admin users
-        $adminEmails = self::getAdminEmails();
+        $adminIds = self::getAdminIds();
         
-        foreach ($adminEmails as $adminEmail) {
+        foreach ($adminIds as $adminId) {
             self::create(
-                $adminEmail,
+                $adminId,
                 'property_request',
                 $title,
                 $message,
                 [
                     'owner_name' => $ownerName,
-                    'owner_email' => $ownerEmail,
+                    'owner_id' => $userId,
                     'property_name' => $propertyData['apartment'],
                     'location' => $propertyData['location'],
                     'price' => $propertyData['price'],
@@ -146,41 +161,75 @@ class NotificationHelper
     /**
      * Create new booking notification for property owner
      */
-    public static function createNewBookingNotification($ownerEmail, $propertyData, $bookingData)
+    public static function createNewBookingNotification($userId, $propertyData, $bookingData)
     {
+        // Safely access booking data with defaults
+        $bookingId = $bookingData['booking_id'] ?? 'N/A';
+        $moveInDate = $bookingData['move_in_date'] ?? 'N/A';
+        $durationMonths = $bookingData['duration_months'] ?? 'N/A';
+        $numberOfGuests = $bookingData['number_of_guests'] ?? 'N/A';
+        $totalAmount = isset($bookingData['total_amount']) ? number_format($bookingData['total_amount'], 2) : 'N/A';
+        $depositAmount = isset($bookingData['deposit_amount']) ? number_format($bookingData['deposit_amount'], 2) : 'N/A';
+        $contactNumber = $bookingData['contact_number'] ?? 'N/A';
+
         $title = 'New Booking Request! 📅';
         $message = "You have received a new booking request for your property '{$propertyData['apartment']}' located at {$propertyData['location']}.\n\n" .
-                   "Booking ID: {$bookingData['booking_id']}\n" .
-                   "Move-in Date: {$bookingData['move_in_date']}\n" .
-                   "Duration: {$bookingData['duration_months']} months\n" .
-                   "Number of Guests: {$bookingData['number_of_guests']}\n" .
-                   "Total Amount: ₱" . number_format($bookingData['total_amount'], 2) . "\n" .
-                   "Deposit Amount: ₱" . number_format($bookingData['deposit_amount'], 2) . "\n" .
-                   "Client Contact: {$bookingData['contact_number']}\n\n" .
+                   "Booking ID: {$bookingId}\n" .
+                   "Move-in Date: {$moveInDate}\n" .
+                   "Duration: {$durationMonths} months\n" .
+                   "Number of Guests: {$numberOfGuests}\n" .
+                   "Total Amount: ₱{$totalAmount}\n" .
+                   "Deposit Amount: ₱{$depositAmount}\n" .
+                   "Client Contact: {$contactNumber}\n\n" .
                    "Please check your bookings to review and confirm this request.";
 
         return self::create(
-            $ownerEmail,
+            $userId,
             'new_booking',
             $title,
             $message,
             [
-                'property_id' => $propertyData['id'],
-                'property_name' => $propertyData['apartment'],
-                'booking_id' => $bookingData['booking_id'],
-                'client_contact' => $bookingData['contact_number']
+                'property_id' => $propertyData['id'] ?? null,
+                'property_name' => $propertyData['apartment'] ?? 'Unknown Property',
+                'booking_id' => $bookingId,
+                'client_contact' => $contactNumber
             ]
         );
     }
 
     /**
-     * Get admin email addresses
+     * Create rental completion notification for tenant
      */
-    private static function getAdminEmails()
+    public static function createRentalCompletionNotification($userId, $propertyData)
+    {
+        $title = 'Rental Completed! 🎉';
+        $propertyName = $propertyData['property_name'] ?? 'the property';
+        $message = "Your rental for '{$propertyName}' has been completed.\n\n" .
+                   "We're sending you this message to let you know that your rental period has expired.\n\n" .
+                   "If you'd like to continue renting this property, please check your account for renting requests.\n\n" .
+                   "This will take you directly to your account where you can manage your renting requests.";
+
+        return self::create(
+            $userId,
+            'rental_completed',
+            $title,
+            $message,
+            [
+                'property_id' => $propertyData['property_id'],
+                'property_name' => $propertyData['property_name'],
+                'action_url' => route('client.account') . '#rental-requests'
+            ]
+        );
+    }
+
+    /**
+     * Get admin user IDs
+     */
+    private static function getAdminIds()
     {
         return DB::table('users')
             ->whereIn('role', ['admin', 'admin_support'])
-            ->pluck('email')
+            ->pluck('user_id')
             ->toArray();
     }
 

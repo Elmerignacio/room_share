@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('messages', function (Blueprint $table) {
-            $table->id();
-            $table->string('email');
+            $table->id('message_id');
+            $table->unsignedBigInteger('user_id');
             $table->string('name')->nullable();
             $table->text('message');
             $table->string('sender_type'); 
@@ -21,7 +21,9 @@ return new class extends Migration
             $table->boolean('is_read')->default(false);
             $table->timestamps();
             
-            $table->foreign('property_id')->references('id')->on('addproperties')->onDelete('cascade');
+               $table->foreign('user_id')->references('user_id')->on('users')->onDelete('cascade');
+            $table->foreign('property_id')->references('property_id')->on('addproperties')->onDelete('cascade');
+         
         });
     }
 

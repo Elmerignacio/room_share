@@ -116,12 +116,7 @@
         <a href="{{ route('client.inquiry') }}" class="py-4 px-1 {{ request()->routeIs('client.inquiry') ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700 hover:border-gray-300' }} font-medium text-sm focus:outline-none">
           Inquiries
         </a>
-        <button class="py-4 px-1 text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm focus:outline-none">
-          Favorites
-        </button>
-        <button class="py-4 px-1 text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm focus:outline-none">
-          Reviews
-        </button>
+
       </nav>
     </div>
 
@@ -153,12 +148,12 @@
                 <tr class="border-b hover:bg-gray-50">
                   <td class="py-3 px-4">{{ $booking->booking_id }}</td>
                   <td class="py-3 px-4">
-                    <div class="font-medium">{{ $booking->property->apartment ?? 'N/A' }}</div>
-                    <div class="text-sm text-gray-500">{{ $booking->property->location ?? 'N/A' }}</div>
+                    <div class="font-medium">{{ $booking->property_name ?? 'N/A' }}</div>
+                    <div class="text-sm text-gray-500">{{ $booking->property_location ?? 'N/A' }}</div>
                   </td>
-                  <td class="py-3 px-4">{{ $booking->move_in_date ? $booking->move_in_date->format('M d, Y') : 'N/A' }}</td>
+                  <td class="py-3 px-4">{{ $booking->move_in_date ? \Carbon\Carbon::parse($booking->move_in_date)->format('M d, Y') : 'N/A' }}</td>
                   <td class="py-3 px-4">
-                    @if($booking->property && $booking->property->rental_type === 'Daily rentals')
+                    @if($booking->rental_type === 'Daily rentals')
                       {{ $booking->duration_months }} nights
                     @else
                       {{ $booking->duration_months }} months
@@ -192,11 +187,11 @@
                     @endif
                   </td>
                   <td class="py-3 px-4">
-                    <button class="text-blue-600 hover:text-blue-900 mr-2 view-booking-btn" data-booking-id="{{ $booking->id }}">View</button>
+                    <button class="text-blue-600 hover:text-blue-900 mr-2 view-booking-btn" data-booking-id="{{ $booking->booking_id }}">View</button>
                     @if($booking->status == 'reserved' || $booking->status == 'pending')
-                      <button class="text-red-600 hover:text-red-900 cancel-booking-btn" data-booking-id="{{ $booking->id }}">Cancel</button>
+                      <button class="text-red-600 hover:text-red-900 cancel-booking-btn" data-booking-id="{{ $booking->booking_id }}">Cancel</button>
                     @elseif($booking->status == 'cancelled')
-                      <button class="text-gray-600 hover:text-gray-900 delete-booking-btn" data-booking-id="{{ $booking->id }}">Delete</button>
+                      <button class="text-gray-600 hover:text-gray-900 delete-booking-btn" data-booking-id="{{ $booking->booking_id }}">Delete</button>
                     @endif
                   </td>
                 </tr>
@@ -444,27 +439,52 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // Function to display booking details in the modal
   function displayBookingDetails(booking) {
-    // Format dates
-    const moveInDate = new Date(booking.move_in_date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-    
-    const endDate = new Date(booking.move_in_date);
-    if (booking.rental_type === 'Daily rentals') {
-      endDate.setDate(endDate.getDate() + parseInt(booking.duration_months));
-      durationText = `${booking.duration_months} nights`;
-    } else {
-      endDate.setMonth(endDate.getMonth() + parseInt(booking.duration_months));
-      durationText = `${booking.duration_months} months`;
+    // Safe date formatting function
+    function formatDate(dateString) {
+      try {
+        if (!dateString) return 'N/A';
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return 'Invalid Date';
+        return date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+      } catch (e) {
+        console.error('Error formatting date:', e);
+        return 'N/A';
+      }
     }
     
-    const endDateFormatted = endDate.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
+    // Format dates
+    const moveInDate = formatDate(booking.move_in_date);
+    
+    // Calculate end date safely
+    let endDateFormatted = 'N/A';
+    let durationText = '';
+    try {
+      if (booking.move_in_date) {
+        const endDate = new Date(booking.move_in_date);
+        if (!isNaN(endDate.getTime())) {
+          if (booking.rental_type === 'Daily rentals') {
+            endDate.setDate(endDate.getDate() + parseInt(booking.duration_months));
+            durationText = `${booking.duration_months} nights`;
+          } else {
+            endDate.setMonth(endDate.getMonth() + parseInt(booking.duration_months));
+            durationText = `${booking.duration_months} months`;
+          }
+          
+          endDateFormatted = endDate.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+          });
+        }
+      }
+    } catch (e) {
+      console.error('Error calculating end date:', e);
+      endDateFormatted = 'N/A';
+    }
     
     // Format amounts
     const totalAmount = parseFloat(booking.total_amount).toLocaleString('en-US', {
@@ -509,11 +529,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Payment date
     let paymentDate = 'N/A';
     if (booking.payment_date) {
-      paymentDate = new Date(booking.payment_date).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
+      paymentDate = formatDate(booking.payment_date);
     }
     
     // Payment reference

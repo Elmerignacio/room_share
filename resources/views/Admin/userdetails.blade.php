@@ -1,29 +1,38 @@
 <x-layout />
 <x-admin.sidebar />
 
-<main class="flex-1 p-6 overflow-y-auto">
+<main class="flex-1 p-6 overflow-y-auto bg-gradient-to-br from-gray-900 to-gray-800 text-white">
     <x-header />
 
     <div class="mt-6">
-        <h1 class="text-2xl font-bold">Account Settings</h1>
-        <p class="text-gray-500">Manage your profile information and security settings</p>
+        <h1 class="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent drop-shadow-[0_0_5px_rgba(56,189,248,0.5)]">
+            Account Settings
+        </h1>
+        <p class="text-gray-400 mt-2">Manage your profile information and security settings</p>
     </div>
 
-    <div class="mt-8 bg-white rounded-xl shadow-md overflow-hidden">
-        <div class="px-6 py-5 border-b border-gray-200">
-            <h2 class="text-xl font-semibold text-gray-800">Profile Information</h2>
+    <div class="mt-8 bg-gradient-to-br from-gray-800/50 to-gray-800/30 rounded-2xl shadow-xl overflow-hidden border border-cyan-500/20 backdrop-blur-sm hover:shadow-[0_0_20px_5px_rgba(56,189,248,0.1)] transition-all duration-300">
+        <div class="px-6 py-5 border-b border-gray-700">
+            <h2 class="text-xl font-semibold text-gray-200 flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-[0_0_10px_2px_rgba(56,189,248,0.3)]">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
+                </div>
+                Profile Information
+            </h2>
         </div>
         
         <div class="p-6 space-y-8">
             <!-- Profile Photo -->
             <div>
-                <h3 class="text-lg font-medium text-gray-900 mb-4">Profile Photo</h3>
+                <h3 class="text-lg font-medium text-gray-200 mb-4">Profile Photo</h3>
                 <div class="flex items-start gap-6">
                     <div class="flex-shrink-0">
-                        @if(isset($user['avatar']) && $user['avatar'])
-                            <img src="{{ asset($user['avatar']) }}" alt="Profile Photo" class="w-24 h-24 rounded-xl object-cover">
+                        @if(isset($user->avatar) && $user->avatar)
+                            <img src="{{ asset($user->avatar) }}" alt="Profile Photo" class="w-24 h-24 rounded-xl object-cover border-2 border-cyan-500/50 shadow-[0_0_15px_2px_rgba(56,189,248,0.3)]">
                         @else
-                            <div class="bg-gray-200 border-2 border-dashed rounded-xl w-24 h-24 flex items-center justify-center text-gray-500">
+                            <div class="bg-gradient-to-br from-gray-700 to-gray-800 border-2 border-dashed border-gray-600 rounded-xl w-24 h-24 flex items-center justify-center text-gray-400 shadow-lg">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                 </svg>
@@ -31,9 +40,9 @@
                         @endif
                     </div>
                     <div class="flex flex-col justify-center">
-                        <p class="text-sm text-gray-500">Upload a new profile photo</p>
+                        <p class="text-sm text-gray-400">Upload a new profile photo</p>
                         <div class="mt-2">
-                            <button type="button" id="changePhotoBtn" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none">
+                            <button type="button" id="changePhotoBtn" class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-500 hover:to-blue-500 focus:outline-none transition-all duration-300 shadow-lg hover:shadow-cyan-500/20">
                                 Change Photo
                             </button>
                         </div>
@@ -43,37 +52,37 @@
 
             <!-- Personal Information Form -->
             <div>
-                <h3 class="text-lg font-medium text-gray-900 mb-4">Personal Information</h3>
+                <h3 class="text-lg font-medium text-gray-200 mb-4">Personal Information</h3>
                 <form id="profileForm" class="space-y-6">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">First Name</label>
-                            <input type="text" id="firstName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" 
-                                   value="{{ explode(' ', $user['name'])[0] ?? '' }}">
+                            <label class="block text-sm font-medium text-gray-400 mb-1">First Name</label>
+                            <input type="text" id="firstName" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300" 
+                                   value="{{ explode(' ', $user->name)[0] ?? '' }}">
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
-                            <input type="text" id="lastName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" 
-                                   value="{{ explode(' ', $user['name'])[1] ?? '' }}">
+                            <label class="block text-sm font-medium text-gray-400 mb-1">Last Name</label>
+                            <input type="text" id="lastName" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300" 
+                                   value="{{ explode(' ', $user->name)[1] ?? '' }}">
                         </div>
                     </div>
                     
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
-                            <input type="email" id="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" 
-                                   value="{{ $user['email'] }}" readonly>
+                            <label class="block text-sm font-medium text-gray-400 mb-1">Email Address</label>
+                            <input type="email" id="email" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300" 
+                                   value="{{ $user->email }}" readonly>
                             <p class="text-xs text-gray-500 mt-1">Email cannot be changed</p>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
-                            <input type="tel" id="phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" 
-                                   value="{{ $user['contact_number'] ?? '' }}">
+                            <label class="block text-sm font-medium text-gray-400 mb-1">Phone Number</label>
+                            <input type="tel" id="phone" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300" 
+                                   value="{{ $user->contact_number ?? '' }}">
                         </div>
                     </div>
                     
                     <div class="flex justify-end">
-                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        <button type="submit" class="px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-500 hover:to-blue-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 transition-all duration-300 shadow-lg hover:shadow-cyan-500/20">
                             Save Changes
                         </button>
                     </div>
@@ -82,26 +91,26 @@
 
             <!-- Change Password -->
             <div>
-                <h3 class="text-lg font-medium text-gray-900 mb-4">Change Password</h3>
+                <h3 class="text-lg font-medium text-gray-200 mb-4">Change Password</h3>
                 <form id="passwordForm" class="space-y-4 max-w-md">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
-                        <input type="password" id="currentPassword" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                        <label class="block text-sm font-medium text-gray-400 mb-1">Current Password</label>
+                        <input type="password" id="currentPassword" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300">
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">New Password</label>
-                        <input type="password" id="newPassword" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                        <label class="block text-sm font-medium text-gray-400 mb-1">New Password</label>
+                        <input type="password" id="newPassword" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300">
                         <p class="text-xs text-gray-500 mt-1">Must be at least 8 characters long</p>
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
-                        <input type="password" id="confirmPassword" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                        <label class="block text-sm font-medium text-gray-400 mb-1">Confirm New Password</label>
+                        <input type="password" id="confirmPassword" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300">
                     </div>
                     
                     <div class="flex justify-end">
-                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        <button type="submit" class="px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-500 hover:to-blue-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 transition-all duration-300 shadow-lg hover:shadow-cyan-500/20">
                             Change Password
                         </button>
                     </div>
@@ -117,11 +126,11 @@
 <script>
 // Pass user data to JavaScript
 window.userData = {
-    firstName: "{{ explode(' ', $user['name'])[0] ?? '' }}",
-    lastName: "{{ explode(' ', $user['name'])[1] ?? '' }}",
-    email: "{{ $user['email'] }}",
-    phone: "{{ $user['contact_number'] ?? '' }}",
-    avatar: "{{ $user['avatar'] ?? '' }}"
+    firstName: "{{ explode(' ', $user->name)[0] ?? '' }}",
+    lastName: "{{ explode(' ', $user->name)[1] ?? '' }}",
+    email: "{{ $user->email }}",
+    phone: "{{ $user->contact_number ?? '' }}",
+    avatar: "{{ $user->avatar ?? '' }}"
 };
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -134,15 +143,17 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('avatarInput').addEventListener('change', function(e) {
         const file = e.target.files[0];
         if (file) {
-            // Create FormData object
+            // Create FormData object with only the avatar file
             const formData = new FormData();
             formData.append('avatar', file);
-            formData.append('firstName', document.getElementById('firstName').value);
-            formData.append('lastName', document.getElementById('lastName').value);
-            formData.append('phone', document.getElementById('phone').value);
+            
+            // Show loading message
+            const originalBtnText = document.getElementById('changePhotoBtn').innerHTML;
+            document.getElementById('changePhotoBtn').innerHTML = 'Uploading...';
+            document.getElementById('changePhotoBtn').disabled = true;
             
             // Send data to server
-            fetch('{{ route("admin.userdetails.update") }}', {
+            fetch('{{ route("admin.userdetails.avatar") }}', {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
@@ -151,13 +162,17 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .then(response => response.json())
             .then(data => {
+                // Restore button
+                document.getElementById('changePhotoBtn').innerHTML = originalBtnText;
+                document.getElementById('changePhotoBtn').disabled = false;
+                
                 if (data.success) {
                     // Update avatar image on page
                     if (data.user.avatar) {
                         document.querySelector('.flex-shrink-0 img')?.remove();
                         const avatarContainer = document.querySelector('.flex-shrink-0');
                         if (avatarContainer) {
-                            avatarContainer.innerHTML = `<img src="${data.user.avatar}" alt="Profile Photo" class="w-24 h-24 rounded-xl object-cover">`;
+                            avatarContainer.innerHTML = `<img src="${data.user.avatar}" alt="Profile Photo" class="w-24 h-24 rounded-xl object-cover border-2 border-cyan-500/50 shadow-[0_0_15px_2px_rgba(56,189,248,0.3)]">`;
                         }
                     }
                     
@@ -168,6 +183,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             })
             .catch(error => {
+                // Restore button
+                document.getElementById('changePhotoBtn').innerHTML = originalBtnText;
+                document.getElementById('changePhotoBtn').disabled = false;
+                
                 console.error('Error:', error);
                 alert('An error occurred while updating your profile. Please try again.');
             });
@@ -185,6 +204,12 @@ document.addEventListener('DOMContentLoaded', function() {
             phone: document.getElementById('phone').value
         };
         
+        // Disable submit button during request
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalBtnText = submitBtn.innerHTML;
+        submitBtn.innerHTML = 'Saving...';
+        submitBtn.disabled = true;
+        
         // Send data to server
         fetch('{{ route("admin.userdetails.update") }}', {
             method: 'POST',
@@ -196,6 +221,10 @@ document.addEventListener('DOMContentLoaded', function() {
         })
         .then(response => response.json())
         .then(data => {
+            // Restore button
+            submitBtn.innerHTML = originalBtnText;
+            submitBtn.disabled = false;
+            
             if (data.success) {
                 // Update session data
                 window.userData.firstName = formData.firstName;
@@ -209,6 +238,10 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         })
         .catch(error => {
+            // Restore button
+            submitBtn.innerHTML = originalBtnText;
+            submitBtn.disabled = false;
+            
             console.error('Error:', error);
             alert('An error occurred while updating your profile. Please try again.');
         });
@@ -231,6 +264,12 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
         
+        // Disable submit button during request
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalBtnText = submitBtn.innerHTML;
+        submitBtn.innerHTML = 'Changing...';
+        submitBtn.disabled = true;
+        
         // Send data to server
         fetch('{{ route("admin.change.password") }}', {
             method: 'POST',
@@ -242,6 +281,10 @@ document.addEventListener('DOMContentLoaded', function() {
         })
         .then(response => response.json())
         .then(data => {
+            // Restore button
+            submitBtn.innerHTML = originalBtnText;
+            submitBtn.disabled = false;
+            
             if (data.success) {
                 // Clear password fields
                 document.getElementById('currentPassword').value = '';
@@ -255,6 +298,10 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         })
         .catch(error => {
+            // Restore button
+            submitBtn.innerHTML = originalBtnText;
+            submitBtn.disabled = false;
+            
             console.error('Error:', error);
             alert('An error occurred while changing your password. Please try again.');
         });

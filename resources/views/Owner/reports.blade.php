@@ -1,51 +1,89 @@
 <x-layout />
 <x-Owner.sidebar />
 
-<main class="flex-1 p-6 overflow-y-auto">
+<main class="flex-1 p-6 overflow-y-auto bg-gradient-to-br from-gray-900 to-gray-800 text-white">
     <x-header :user-data="$userData" />
 
     <!-- Title -->
     <div class="mt-6">
-        <h2 class="text-xl font-bold">Reports</h2>
-        <p class="text-gray-500">View detailed reports and analytics for your properties</p>
+        <h1 class="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent drop-shadow-[0_0_5px_rgba(56,189,248,0.5)]">
+            Reports
+        </h1>
+        <p class="text-gray-400 mt-2">View detailed reports and analytics for your properties</p>
     </div>
 
     <!-- Stats Section -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
-        <div class="bg-white shadow-md p-4 rounded-lg">
-            <h3 class="text-gray-500">Total Properties</h3>
-            <p class="text-2xl font-bold">{{ $totalProperties }}</p>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-8">
+        <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-cyan-500/30 hover:scale-[1.02]">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 class="text-gray-400 text-sm">Total Properties</h3>
+                    <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">{{ $totalProperties }}</p>
+                </div>
+                <div class="p-3 rounded-lg bg-cyan-500/10">
+                    <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                </div>
+            </div>
         </div>
 
-        <div class="bg-white shadow-md p-4 rounded-lg">
-            <h3 class="text-gray-500">Total Bookings</h3>
-            <p class="text-2xl font-bold">{{ $totalBookings }}</p>
+        <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-orange-500/30 hover:scale-[1.02]">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 class="text-gray-400 text-sm">Total Bookings</h3>
+                    <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-orange-400 to-red-500">{{ $totalBookings }}</p>
+                </div>
+                <div class="p-3 rounded-lg bg-orange-500/10">
+                    <svg class="w-6 h-6 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+            </div>
         </div>
 
-        <div class="bg-white shadow-md p-4 rounded-lg">
-            <h3 class="text-gray-500">Active Rentals</h3>
-            <p class="text-2xl font-bold">{{ $activeRentals }}</p>
+        <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-green-500/30 hover:scale-[1.02]">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 class="text-gray-400 text-sm">Active Rentals</h3>
+                    <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-green-400 to-emerald-500">{{ $activeRentals }}</p>
+                </div>
+                <div class="p-3 rounded-lg bg-green-500/10">
+                    <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                    </svg>
+                </div>
+            </div>
         </div>
 
-        <div class="bg-white shadow-md p-4 rounded-lg">
-            <h3 class="text-gray-500">Total Revenue</h3>
-            <p class="text-2xl font-bold">₱{{ number_format($totalRevenue, 2) }}</p>
+        <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-blue-500/30 hover:scale-[1.02]">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 class="text-gray-400 text-sm">Total Revenue</h3>
+                    <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-500">₱{{ number_format($totalRevenue, 2) }}</p>
+                </div>
+                <div class="p-3 rounded-lg bg-blue-500/10">
+                    <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+            </div>
         </div>
     </div>
 
     <!-- Charts Section -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
         <!-- Monthly Revenue Chart -->
-        <div class="bg-white shadow-md p-4 rounded-lg">
-            <h3 class="text-lg font-semibold mb-4">Monthly Revenue</h3>
+        <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl">
+            <h3 class="text-lg font-semibold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Monthly Revenue</h3>
             <div class="h-64 flex items-center justify-center">
                 <canvas id="revenueChart"></canvas>
             </div>
         </div>
 
         <!-- Property Occupancy Chart -->
-        <div class="bg-white shadow-md p-4 rounded-lg">
-            <h3 class="text-lg font-semibold mb-4">Property Occupancy Rates</h3>
+        <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl">
+            <h3 class="text-lg font-semibold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Property Occupancy Rates</h3>
             <div class="h-64 flex items-center justify-center">
                 <canvas id="occupancyChart"></canvas>
             </div>
@@ -55,16 +93,16 @@
     <!-- Additional Charts Section -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
         <!-- Booking Status Distribution -->
-        <div class="bg-white shadow-md p-4 rounded-lg">
-            <h3 class="text-lg font-semibold mb-4">Booking Status Distribution</h3>
+        <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl">
+            <h3 class="text-lg font-semibold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Booking Status Distribution</h3>
             <div class="h-64 flex items-center justify-center">
                 <canvas id="statusChart"></canvas>
             </div>
         </div>
 
         <!-- Top Performing Properties -->
-        <div class="bg-white shadow-md p-4 rounded-lg">
-            <h3 class="text-lg font-semibold mb-4">Top Performing Properties</h3>
+        <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl">
+            <h3 class="text-lg font-semibold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Top Performing Properties</h3>
             <div class="h-64 flex items-center justify-center">
                 <canvas id="topPropertiesChart"></canvas>
             </div>
@@ -72,35 +110,35 @@
     </div>
 
     <!-- Recent Bookings -->
-    <div class="bg-white shadow-md p-4 rounded-lg mt-8">
-        <h3 class="text-lg font-semibold mb-4">Recent Bookings</h3>
+    <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl mt-8">
+        <h3 class="text-lg font-semibold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Recent Bookings</h3>
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
+            <table class="min-w-full divide-y divide-gray-700">
+                <thead class="bg-gray-800/50">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Booking ID</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Property</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Booking ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Property</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Client</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Amount</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Date</th>
                     </tr>
                 </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
+                <tbody class="bg-transparent divide-y divide-gray-700">
                     @foreach($bookings->take(10) as $booking)
-                    <tr>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $booking->booking_id }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ $booking->property_name }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $booking->client_name }}</td>
+                    <tr class="hover:bg-cyan-900/20 transition-all duration-300">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $booking->booking_id }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-200">{{ $booking->property_name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $booking->client_name }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                @if($booking->status == 'reserved' && $booking->payment_status == 'pending_verification') bg-orange-100 text-orange-800
-                                @elseif($booking->status == 'reserved' && $booking->payment_status == 'paid') bg-blue-100 text-blue-800
-                                @elseif($booking->status == 'active') bg-green-100 text-green-800
-                                @elseif($booking->status == 'completed') bg-purple-100 text-purple-800
-                                @elseif($booking->status == 'cancelled') bg-red-100 text-red-800
-                                @elseif($booking->status == 'rejected') bg-red-100 text-red-800
-                                @else bg-gray-100 text-gray-800 @endif">
+                                @if($booking->status == 'reserved' && $booking->payment_status == 'pending_verification') bg-orange-900/50 text-orange-300
+                                @elseif($booking->status == 'reserved' && $booking->payment_status == 'paid') bg-blue-900/50 text-blue-300
+                                @elseif($booking->status == 'active') bg-green-900/50 text-green-300
+                                @elseif($booking->status == 'completed') bg-purple-900/50 text-purple-300
+                                @elseif($booking->status == 'cancelled') bg-red-900/50 text-red-300
+                                @elseif($booking->status == 'rejected') bg-red-900/50 text-red-300
+                                @else bg-gray-700 text-gray-300 @endif">
                                 @if($booking->status == 'reserved' && $booking->payment_status == 'pending_verification')
                                     Pending Verification
                                 @elseif($booking->status == 'reserved' && $booking->payment_status == 'paid')
@@ -110,8 +148,8 @@
                                 @endif
                             </span>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₱{{ number_format($booking->total_amount, 2) }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ \Carbon\Carbon::parse($booking->created_at)->format('M d, Y') }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">₱{{ number_format($booking->total_amount, 2) }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ \Carbon\Carbon::parse($booking->created_at)->format('M d, Y') }}</td>
                     </tr>
                     @endforeach
                 </tbody>
@@ -183,7 +221,26 @@
                     ticks: {
                         callback: function(value) {
                             return '₱' + value.toLocaleString();
-                        }
+                        },
+                        color: '#9CA3AF'
+                    },
+                    grid: {
+                        color: 'rgba(75, 85, 99, 0.5)'
+                    }
+                },
+                x: {
+                    ticks: {
+                        color: '#9CA3AF'
+                    },
+                    grid: {
+                        color: 'rgba(75, 85, 99, 0.5)'
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#F9FAFB'
                     }
                 }
             }
@@ -225,6 +282,11 @@
                             return context.label + ': ' + context.parsed + '%';
                         }
                     }
+                },
+                legend: {
+                    labels: {
+                        color: '#F9FAFB'
+                    }
                 }
             }
         }
@@ -259,7 +321,14 @@
         },
         options: {
             responsive: true,
-            maintainAspectRatio: false
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#F9FAFB'
+                    }
+                }
+            }
         }
     });
 
@@ -286,7 +355,26 @@
                     ticks: {
                         callback: function(value) {
                             return '₱' + value.toLocaleString();
-                        }
+                        },
+                        color: '#9CA3AF'
+                    },
+                    grid: {
+                        color: 'rgba(75, 85, 99, 0.5)'
+                    }
+                },
+                x: {
+                    ticks: {
+                        color: '#9CA3AF'
+                    },
+                    grid: {
+                        color: 'rgba(75, 85, 99, 0.5)'
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#F9FAFB'
                     }
                 }
             }

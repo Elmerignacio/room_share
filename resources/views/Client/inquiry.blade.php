@@ -1,7 +1,7 @@
 <x-layout /> 
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <main class="flex-1 flex flex-col">
-  <x-Client.header :user="$user"/>
+   <x-Client.header :user="$user"/>
 
   <div class="p-6 flex-grow flex flex-col">
      <div class="mb-8">
@@ -21,12 +21,6 @@
         <a href="{{ route('client.inquiry') }}" class="py-4 px-1 {{ request()->routeIs('client.inquiry') ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700 hover:border-gray-300' }} font-medium text-sm focus:outline-none">
           Inquiries
         </a>
-        <button class="py-4 px-1 text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm focus:outline-none">
-          Favorites
-        </button>
-        <button class="py-4 px-1 text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm focus:outline-none">
-          Reviews
-        </button>
       </nav>
     </div>
 
@@ -141,7 +135,7 @@
                                 <div class="flex justify-start">
                                     <div class="max-w-xs lg:max-w-md">
                                         <div class="bg-white p-3 rounded-2xl rounded-bl-md border border-gray-200">
-                                            <p class="text-sm text-gray-800 whitespace-pre-line">{{ $message->message }}</p>
+                                            <p class="text-sm whitespace-pre-line">{{ $message->message }}</p>
                                         </div>
                                         <div class="text-xs text-gray-500 mt-1">
                                             {{ $property->owner_name }} • {{ date('M j, Y g:i A', strtotime($message->created_at)) }}
@@ -153,7 +147,7 @@
                                 <div class="flex justify-start">
                                     <div class="max-w-xs lg:max-w-md">
                                         <div class="bg-white p-3 rounded-2xl rounded-bl-md border border-gray-200">
-                                            <p class="text-sm text-gray-800 whitespace-pre-line">{{ $message->message }}</p>
+                                            <p class="text-sm whitespace-pre-line">{{ $message->message }}</p>
                                         </div>
                                         <div class="text-xs text-gray-500 mt-1">
                                             {{ $property->owner_name ?? 'Owner' }} • {{ date('M j, Y g:i A', strtotime($message->created_at)) }}
@@ -168,8 +162,7 @@
                     <div class="p-4 bg-white border-t border-gray-200 flex-shrink-0 rounded-b-xl">
                         <form id="replyForm" class="flex gap-3">
                             @csrf
-                            <input type="hidden" name="property_id" value="{{ $property->id }}">
-                            <input type="hidden" name="owner_email" value="{{ $property->email }}">
+                            <input type="hidden" name="property_id" value="{{ $property->property_id }}">
                             <textarea 
                                 name="message" 
                                 placeholder="Type your message..."

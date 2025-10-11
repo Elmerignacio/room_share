@@ -12,18 +12,16 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('notifications', function (Blueprint $table) {
-            $table->id();
-            $table->string('user_email');
-            $table->string('type'); // 'property_approved', 'property_rejected', etc.
+            $table->id('notification_id');
+            $table->unsignedBigInteger('user_id');
+            $table->string('type'); 
             $table->string('title');
             $table->text('message');
-            $table->json('data')->nullable(); // Additional data like property_id
+            $table->json('data')->nullable();
             $table->boolean('is_read')->default(false);
-            $table->timestamp('created_at')->useCurrent();
-            $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
-            
-            $table->index(['user_email', 'is_read']);
-            $table->index('created_at');
+            $table->timestamps();
+
+            $table->foreign('user_id')->references('user_id')->on('users')->onDelete('cascade');
         });
     }
 

@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use App\Helpers\ChatHelper;
 use App\Helpers\NotificationHelper;
 
@@ -33,10 +34,14 @@ class AppServiceProvider extends ServiceProvider
                     ChatHelper::ensureTableExists();
                     $adminUnreadCount = ChatHelper::getAdminUnreadCount();
                     
-                    // Get admin notification count
+                    // Get admin notification count using user ID
                     $adminUser = session()->get('user_email');
                     if ($adminUser) {
-                        $adminNotificationCount = NotificationHelper::getUnreadCount($adminUser);
+                        // Get user ID from email for notifications
+                        $user = DB::table('users')->where('email', $adminUser)->first();
+                        if ($user) {
+                            $adminNotificationCount = NotificationHelper::getUnreadCount($user->user_id);
+                        }
                     }
                 } catch (\Exception $e) {
                     // Handle gracefully if table doesn't exist yet
@@ -67,7 +72,14 @@ class AppServiceProvider extends ServiceProvider
                     if ($ownerEmail) {
                         ChatHelper::ensureTableExists();
                         $ownerUnreadCount = ChatHelper::getOwnerUnreadCount($ownerEmail);
-                        $notificationCount = NotificationHelper::getUnreadCount($ownerEmail);
+                        
+                        // Get user ID from email for notifications
+                        $user = DB::table('users')->where('email', $ownerEmail)->first();
+                        if ($user) {
+                            $notificationCount = NotificationHelper::getUnreadCount($user->user_id);
+                        } else {
+                            $notificationCount = 0;
+                        }
                     }
                 } catch (\Exception $e) {
                     // Handle gracefully if table doesn't exist yet or user not authenticated
@@ -110,6 +122,13 @@ class AppServiceProvider extends ServiceProvider
                 if ($ownerEmail) {
                     ChatHelper::ensureTableExists();
                     $ownerUnreadCount = ChatHelper::getOwnerUnreadCount($ownerEmail);
+                    
+                    // Get user ID from email for notifications
+                    $user = DB::table('users')->where('email', $ownerEmail)->first();
+                    if ($user) {
+                        $notificationCount = NotificationHelper::getUnreadCount($user->user_id);
+                        View::share('notificationCount', $notificationCount);
+                    }
                 }
             } catch (\Exception $e) {
                 // Handle gracefully if table doesn't exist yet or user not authenticated

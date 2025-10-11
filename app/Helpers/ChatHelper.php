@@ -14,9 +14,9 @@ class ChatHelper
     public static function getOwnerMessages($ownerEmail)
     {
         return DB::table('messages')
-            ->leftJoin('users', 'messages.email', '=', 'users.email')
+            ->leftJoin('users', 'messages.user_id', '=', 'users.user_id')
             ->select('messages.*', 'users.name as actual_owner_name')
-            ->where('messages.email', $ownerEmail)
+            ->where('users.email', $ownerEmail)
             ->where(function($query) {
                 $query->where('messages.sender_type', 'owner')
                       ->orWhere('messages.sender_type', 'admin');
@@ -30,8 +30,14 @@ class ChatHelper
      */
     public static function sendOwnerMessage($ownerEmail, $ownerName, $adminName, $message)
     {
+        // Get the user_id for the owner
+        $user = DB::table('users')->where('email', $ownerEmail)->first();
+        if (!$user) {
+            throw new \Exception('User not found');
+        }
+        
         return DB::table('messages')->insert([
-            'email' => $ownerEmail, // Owner's email as identifier
+            'user_id' => $user->user_id, // Owner's user_id as identifier
             'name' => $adminName,   // Admin's name (the person this conversation is with)
             'message' => $message,
             'sender_type' => 'owner',
@@ -46,8 +52,14 @@ class ChatHelper
      */
     public static function sendAdminMessage($ownerEmail, $adminName, $message)
     {
+        // Get the user_id for the owner
+        $user = DB::table('users')->where('email', $ownerEmail)->first();
+        if (!$user) {
+            throw new \Exception('User not found');
+        }
+        
         return DB::table('messages')->insert([
-            'email' => $ownerEmail, // Owner's email as recipient identifier
+            'user_id' => $user->user_id, // Owner's user_id as recipient identifier
             'name' => $adminName,   // Admin's name (the person sending this message)
             'message' => $message,
             'sender_type' => 'admin',
@@ -62,8 +74,14 @@ class ChatHelper
      */
     public static function markMessagesAsRead($ownerEmail, $senderType = null)
     {
+        // Get the user_id for the owner
+        $user = DB::table('users')->where('email', $ownerEmail)->first();
+        if (!$user) {
+            return 0; // No user found, nothing to update
+        }
+        
         $query = DB::table('messages')
-            ->where('email', $ownerEmail);
+            ->where('user_id', $user->user_id);
 
         if ($senderType) {
             // Handle the special case for owner messages which can be 'owner' or 'owner_reply_to_client'
@@ -85,65 +103,128 @@ class ChatHelper
      */
     public static function getUnreadMessageCount($ownerEmail)
     {
+        // Get the user_id for the owner
+        $user = DB::table('users')->where('email', $ownerEmail)->first();
+        if (!$user) {
+            return 0; // No user found
+        }
+        
         return DB::table('messages')
-            ->where('email', $ownerEmail)
+            ->where('user_id', $user->user_id)
             ->where('is_read', false)
             ->count();
     }
 
     /**
      * Get all conversations for admin (from all owners)
+     * If $adminName is provided, only count unread messages for that specific admin
      */
-    public static function getAdminConversations()
+    public static function getAdminConversations($adminName = null)
     {
         // Get conversations with message history
         // We need to handle owner messages and client inquiries separately to avoid duplicates
         
         // Get owner conversations (messages where sender_type = 'owner')
-        $ownerConversations = DB::table('messages')
-            ->leftJoin('users', 'messages.email', '=', 'users.email')
+        $ownerQuery = DB::table('messages')
+            ->leftJoin('users', 'messages.user_id', '=', 'users.user_id')
             ->select(
-                'messages.email as owner_email',
+                'users.email as owner_email',
                 'users.name as owner_name',
                 DB::raw('MAX(messages.created_at) as last_message_time'),
-                DB::raw('COUNT(CASE WHEN messages.is_read = 0 AND messages.sender_type = "owner" THEN 1 END) as unread_count')
+                DB::raw('NULL as client_name'),
+                DB::raw('NULL as is_client_inquiry')
             )
             ->where('messages.sender_type', 'owner')
-            ->groupBy('messages.email', 'users.name');
+            ->orWhere('messages.sender_type', 'owner_reply_to_client')
+            ->groupBy('users.email', 'users.name');
         
         // Get client inquiry conversations (messages where sender_type = 'client')
-        $clientInquiries = DB::table('messages')
-            ->leftJoin('users', 'messages.email', '=', 'users.email')
+        $clientQuery = DB::table('messages')
+            ->leftJoin('users', 'messages.user_id', '=', 'users.user_id')
             ->select(
-                'messages.email as owner_email',
+                'users.email as owner_email',
                 'users.name as owner_name',
                 DB::raw('MAX(messages.created_at) as last_message_time'),
-                DB::raw('COUNT(CASE WHEN messages.is_read = 0 AND messages.sender_type = "client" THEN 1 END) as unread_count')
+                'messages.name as client_name',
+                DB::raw('1 as is_client_inquiry')
             )
             ->where('messages.sender_type', 'client')
-            ->groupBy('messages.email', 'users.name');
+            ->groupBy('users.email', 'users.name', 'messages.name');
         
         // Combine both queries using union
-        $conversationsWithMessages = $ownerConversations->union($clientInquiries)->get();
+        $conversationsWithMessages = $ownerQuery->union($clientQuery)->get();
         
         // Group by owner_email and owner_name to eliminate duplicates
         $groupedConversations = collect($conversationsWithMessages)->groupBy(function($item) {
-            return $item->owner_email . '|' . $item->owner_name;
-        })->map(function($group) {
-            // For each group, take the latest last_message_time and sum the unread counts
+            return $item->owner_email . '|' . $item->owner_name . '|' . ($item->is_client_inquiry ? $item->client_name : 'owner');
+        })->map(function($group) use ($adminName) {
+            // For each group, take the latest last_message_time
             $latestTime = $group->max('last_message_time');
-            $totalUnread = $group->sum('unread_count');
+            
+            // Calculate unread count for this specific admin if provided
+            $unreadCount = 0;
+            if ($adminName) {
+                // Get the user_id for the owner
+                $ownerEmail = $group->first()->owner_email;
+                $user = DB::table('users')->where('email', $ownerEmail)->first();
+                
+                if ($user) {
+                    // Count unread messages from owner to this specific admin
+                    // Note: We only count 'owner' messages (direct to admin), not 'owner_reply_to_client' or 'client' messages
+                    $unreadCount = DB::table('messages')
+                        ->where('user_id', $user->user_id)
+                        ->where('name', $adminName)
+                        ->where('is_read', false)
+                        ->where('sender_type', 'owner')  // Only direct messages to admin, not replies to clients
+                        ->count();
+                }
+            } else {
+                // If no specific admin, count only unread messages from owners to admins (not client messages)
+                $ownerEmail = $group->first()->owner_email;
+                $user = DB::table('users')->where('email', $ownerEmail)->first();
+                
+                if ($user) {
+                    // Count only unread messages from owners to admins (not client messages or owner replies to clients)
+                    $unreadCount = DB::table('messages')
+                        ->where('user_id', $user->user_id)
+                        ->where('is_read', false)
+                        ->where('sender_type', 'owner')  // Only direct messages to admin, not replies to clients
+                        ->count();
+                }
+            }
             
             return (object) [
                 'owner_email' => $group->first()->owner_email,
                 'owner_name' => $group->first()->owner_name,
                 'last_message_time' => $latestTime,
-                'unread_count' => $totalUnread
+                'unread_count' => $unreadCount,
+                'client_name' => $group->first()->client_name,
+                'is_client_inquiry' => $group->first()->is_client_inquiry
             ];
         })->values();
         
+        // Also get all owners who have properties but no messages yet
+        $ownersWithoutMessages = DB::table('users')
+            ->leftJoin('messages', 'users.user_id', '=', 'messages.user_id')
+            ->where('users.role', 'landlord')
+            ->whereNull('messages.user_id') // No messages
+            ->select(
+                'users.email as owner_email',
+                'users.name as owner_name',
+                DB::raw('NULL as last_message_time'),
+                DB::raw('0 as unread_count'),
+                DB::raw('NULL as client_name'),
+                DB::raw('NULL as is_client_inquiry')
+            )
+            ->get();
+        
+        // Merge both collections
+        $allConversations = $groupedConversations->merge($ownersWithoutMessages);
+        
         // Sort by last_message_time in descending order
-        return $groupedConversations->sortByDesc('last_message_time')->values();
+        return $allConversations->sortByDesc(function($conversation) {
+            return $conversation->last_message_time ?? '1970-01-01 00:00:00';
+        })->values();
     }
 
     /**
@@ -163,6 +244,12 @@ class ChatHelper
      */
     public static function getOwnerConversations($ownerEmail)
     {
+        // Get the user_id for the owner
+        $user = DB::table('users')->where('email', $ownerEmail)->first();
+        if (!$user) {
+            return collect(); // No user found
+        }
+        
         // For owner conversations, we need to get messages where the owner is the recipient
         // Since the new schema doesn't differentiate between sender and recipient clearly,
         // we'll need to make an assumption that admin messages to owners have sender_type = 'admin'
@@ -173,7 +260,7 @@ class ChatHelper
                 DB::raw('MAX(created_at) as last_message_time'),
                 DB::raw('COUNT(CASE WHEN is_read = 0 AND sender_type = "admin" THEN 1 END) as unread_count')
             )
-            ->where('email', $ownerEmail)
+            ->where('user_id', $user->user_id)
             ->where('sender_type', 'admin') // Only admin messages to owner
             ->groupBy('name')
             ->orderBy('last_message_time', 'desc')
@@ -186,6 +273,12 @@ class ChatHelper
      */
     public static function getOwnerAllConversations($ownerEmail)
     {
+        // Get the user_id for the owner
+        $user = DB::table('users')->where('email', $ownerEmail)->first();
+        if (!$user) {
+            return collect(); // No user found
+        }
+        
         // Get admin conversations (messages where sender_type = 'admin')
         $adminConversations = DB::table('messages')
             ->select(
@@ -196,7 +289,7 @@ class ChatHelper
                 DB::raw('NULL as is_client_inquiry'),
                 DB::raw('NULL as property_id')
             )
-            ->where('email', $ownerEmail)
+            ->where('user_id', $user->user_id)
             ->where('sender_type', 'admin')
             ->groupBy('name');
         
@@ -206,16 +299,13 @@ class ChatHelper
             ->select(
                 'name as admin_name',
                 DB::raw('MAX(created_at) as last_message_time'),
-                DB::raw('COUNT(CASE WHEN is_read = 0 AND (sender_type = "client" OR sender_type = "owner_reply_to_client") THEN 1 END) as unread_count'),
+                DB::raw('COUNT(CASE WHEN is_read = 0 AND sender_type = "client" THEN 1 END) as unread_count'),
                 DB::raw('"client" as conversation_type'),
                 DB::raw('1 as is_client_inquiry'),
                 DB::raw('MIN(property_id) as property_id') // Get one property ID for reference
             )
-            ->where('email', $ownerEmail)
-            ->where(function($query) {
-                $query->where('sender_type', 'client')
-                      ->orWhere('sender_type', 'owner_reply_to_client');
-            })
+            ->where('user_id', $user->user_id)
+            ->where('sender_type', 'client')
             ->groupBy('name'); // Group by client name only, not by property_id
         
         // Combine both queries using union
@@ -267,14 +357,13 @@ class ChatHelper
 
     /**
      * Get total unread messages count for admin (from all owners)
+     * Note: This only counts direct owner-to-admin messages, excluding client messages 
+     * and owner replies to clients as they should not trigger admin notifications
      */
     public static function getAdminUnreadCount()
     {
         return DB::table('messages')
-            ->where(function($query) {
-                $query->where('sender_type', 'owner')
-                      ->orWhere('sender_type', 'owner_reply_to_client');
-            })
+            ->where('sender_type', 'owner')  // Only direct messages to admin, not replies to clients
             ->where('is_read', false)
             ->count();
     }
@@ -284,8 +373,14 @@ class ChatHelper
      */
     public static function getOwnerUnreadCount($ownerEmail)
     {
+        // Get the user_id for the owner
+        $user = DB::table('users')->where('email', $ownerEmail)->first();
+        if (!$user) {
+            return 0; // No user found
+        }
+        
         return DB::table('messages')
-            ->where('email', $ownerEmail)
+            ->where('user_id', $user->user_id)
             ->where(function($query) {
                 // Admin messages to owner
                 $query->where('sender_type', 'admin')
@@ -301,12 +396,18 @@ class ChatHelper
      */
     public static function getOwnerMessagesWithAdminOrClient($ownerEmail, $contactName, $isClientInquiry = false)
     {
+        // Get the user_id for the owner
+        $user = DB::table('users')->where('email', $ownerEmail)->first();
+        if (!$user) {
+            return collect(); // No user found
+        }
+        
         if ($isClientInquiry) {
             // Get messages where the owner is the recipient and the contact is a client
             return DB::table('messages')
-                ->leftJoin('users', 'messages.email', '=', 'users.email')
+                ->leftJoin('users', 'messages.user_id', '=', 'users.user_id')
                 ->select('messages.*', 'users.name as actual_owner_name')
-                ->where('messages.email', $ownerEmail)  // Owner's email
+                ->where('messages.user_id', $user->user_id)  // Owner's user_id
                 ->where('messages.name', $contactName)  // Client's name
                 ->where(function($query) {
                     // Messages sent by client to owner
@@ -333,11 +434,11 @@ class ChatHelper
             // Get messages where either:
             // 1. Owner is recipient and admin is sender
             // 2. Owner is sender and admin is recipient
-            // Both cases use the owner's email in the email field
+            // Both cases use the owner's user_id in the user_id field
             return DB::table('messages')
-                ->leftJoin('users', 'messages.email', '=', 'users.email')
+                ->leftJoin('users', 'messages.user_id', '=', 'users.user_id')
                 ->select('messages.*', 'users.name as actual_owner_name')
-                ->where('messages.email', $ownerEmail)  // Both message types use owner's email
+                ->where('messages.user_id', $user->user_id)  // Both message types use owner's user_id
                 ->where('messages.name', $adminUser->name)  // Both message types use admin's name
                 ->where(function($query) {
                     // Messages sent to owner by admin
@@ -355,14 +456,39 @@ class ChatHelper
      */
     public static function markMessagesAsReadForAdmin($ownerEmail, $adminName)
     {
+        // Get the user_id for the owner
+        $user = DB::table('users')->where('email', $ownerEmail)->first();
+        if (!$user) {
+            return 0; // No user found, nothing to update
+        }
+        
         // Mark both admin messages to owner AND owner messages to admin as read
         return DB::table('messages')
-            ->where('email', $ownerEmail)
+            ->where('user_id', $user->user_id)
             ->where('name', $adminName)
             ->where(function($query) {
                 $query->where('sender_type', 'admin')
                       ->orWhere('sender_type', 'owner');
             })
+            ->update(['is_read' => true, 'updated_at' => now()]);
+    }
+
+    /**
+     * Mark client inquiry messages as read
+     */
+    public static function markMessagesAsReadForClientInquiry($ownerEmail, $clientName)
+    {
+        // Get the user_id for the owner
+        $user = DB::table('users')->where('email', $ownerEmail)->first();
+        if (!$user) {
+            return 0; // No user found, nothing to update
+        }
+        
+        // Mark client messages to owner as read
+        return DB::table('messages')
+            ->where('user_id', $user->user_id)
+            ->where('name', $clientName)
+            ->where('sender_type', 'client')
             ->update(['is_read' => true, 'updated_at' => now()]);
     }
 

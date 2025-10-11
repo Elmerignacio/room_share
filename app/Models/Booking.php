@@ -6,14 +6,17 @@ use Illuminate\Database\Eloquent\Model;
 use App\Helpers\BookingStatusManager;
 use App\Models\addproperties;
 use App\Models\users;
-
 class Booking extends Model
 {
+    protected $table = 'bookings';        // explicit table name
+    protected $primaryKey = 'booking_id'; // tell Eloquent the real PK
+    public $incrementing = true;          // it's an AUTO_INCREMENT column
+    protected $keyType = 'int';           // integer PK
+
     protected $fillable = [
         'property_id',
         'client_id',
         'owner_id',
-        'booking_id',
         'move_in_date',
         'duration_months',
         'number_of_guests',
@@ -71,19 +74,19 @@ class Booking extends Model
     // Relationship with property
     public function property()
     {
-        return $this->belongsTo(addproperties::class, 'property_id');
+        return $this->belongsTo(addproperties::class, 'property_id', 'property_id');
     }
 
     // Relationship with client (user)
     public function client()
     {
-        return $this->belongsTo(users::class, 'client_id');
+        return $this->belongsTo(users::class, 'client_id', 'user_id');
     }
 
     // Relationship with owner (user)
     public function owner()
     {
-        return $this->belongsTo(users::class, 'owner_id');
+        return $this->belongsTo(users::class, 'owner_id', 'user_id');
     }
     
     /**

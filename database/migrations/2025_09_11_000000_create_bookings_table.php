@@ -12,28 +12,29 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('bookings', function (Blueprint $table) {
-            $table->id();
+            $table->id('booking_id');
             $table->unsignedBigInteger('property_id');
             $table->unsignedBigInteger('client_id');
             $table->unsignedBigInteger('owner_id')->nullable();
-            $table->string('booking_id')->unique();
             $table->date('move_in_date');
             $table->integer('duration_months');
             $table->integer('number_of_guests');
+            $table->string('contact_number')->nullable();
             $table->text('special_requirements')->nullable();
             $table->decimal('total_amount', 10, 2);
             $table->decimal('deposit_amount', 10, 2);
             $table->string('status')->default('pending'); 
             $table->string('payment_status')->default('pending'); 
             $table->string('payment_method')->nullable();
+            $table->string('payment_reference')->nullable();
+            $table->string('rejection_reason')->nullable();
             $table->timestamp('payment_date')->nullable();
             $table->text('payment_receipt')->nullable();
             $table->timestamps();
             
-            // Foreign key constraints
-            $table->foreign('property_id')->references('id')->on('addproperties')->onDelete('cascade');
-            $table->foreign('client_id')->references('id')->on('users')->onDelete('cascade');
-            $table->foreign('owner_id')->references('id')->on('users')->onDelete('set null');
+            $table->foreign('property_id')->references('property_id')->on('addproperties')->onDelete('cascade');
+            $table->foreign('client_id')->references('user_id')->on('users')->onDelete('cascade');
+            $table->foreign('owner_id')->references('user_id')->on('users')->onDelete('set null');
         });
     }
 

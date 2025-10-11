@@ -25,7 +25,7 @@
         Help me find a place
       </button>
 
-        @if(isset($user) && $user['id'])
+        @if(isset($user) && is_array($user) && isset($user['id']) && $user['id'])
           <!-- ✅ If logged in -->
           <div class="flex items-center space-x-3">
               <!-- User Avatar -->
@@ -40,32 +40,38 @@
               @endif
 
               <span class="text-gray-700 font-medium">
-                <span class="text-green-600">{{ $user['name'] }}</span>
+                <span class="text-green-600">{{ $user['name'] ?? '' }}</span>
               </span>
 
-              @if(strtolower($user['role']) === 'landlord')
+              @if(isset($user['role']) && strtolower($user['role']) === 'landlord')
                   <a href="/owner/dashboard" class="hover:text-green-600 font-semibold">Dashboard</a>
-              @elseif(strtolower($user['role']) === 'admin' || strtolower($user['role']) === 'admin_support')
+              @elseif(isset($user['role']) && (strtolower($user['role']) === 'admin' || strtolower($user['role']) === 'admin_support'))
                   <a href="/admin/dashboard" class="hover:text-green-600 font-semibold">Admin Panel</a>
               @endif
 
               <!-- Account link for clients -->
-              @if(strtolower($user['role']) === 'client')
-                  <a href="{{ route('client.account') }}" class="hover:text-green-600 font-semibold">Account</a>
+              @if(isset($user['role']) && strtolower($user['role']) === 'client')
+                  <a href="{{ route('client.account') }}" class="hover:text-green-600 font-semibold relative">
+                      Account
+                      @if(isset($pendingRentalRequestsCount) && $pendingRentalRequestsCount > 0)
+                          <span class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                              {{ $pendingRentalRequestsCount }}
+                          </span>
+                      @endif
+                  </a>
               @endif
 
-          <form action="{{ route('logout') }}" method="POST" class="inline">
-              @csrf
-              <button type="submit" 
-                      class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 transition">
-                  Logout
-              </button>
-          </form>
-
+              <form action="{{ route('logout') }}" method="POST" class="inline">
+                  @csrf
+                  <button type="submit" 
+                          class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 transition">
+                      Logout
+                  </button>
+              </form>
           </div>
-      @else
+        @else
           <a href="/login" class="hover:text-green-600 font-semibold">Login</a>
-      @endif
+        @endif
     </div>
   </div>
 

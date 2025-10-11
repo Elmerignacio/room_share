@@ -106,12 +106,12 @@
         <div class="bg-white rounded-lg shadow border p-2 property-card cursor-pointer" 
              data-latitude="{{ $property->latitude }}" 
              data-longitude="{{ $property->longitude }}"
-             data-property-id="{{ $property->id }}">
+             data-property-id="{{ $property->property_id }}">
           @php
             $images = json_decode($property->images, true);
             $imageUrl = $images && is_array($images) && isset($images[0]) 
                 ? asset($images[0]) 
-                : 'https://via.placeholder.com/400x250';
+                : 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjI1MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjI1MCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjIwMCIgeT0iMTI1IiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg==';
           @endphp
           <img src="{{ $imageUrl }}" class="rounded-md w-full h-48 object-cover">
           <h2 class="text-sm font-semibold mt-2">{{ $property->apartment }}</h2>
@@ -224,7 +224,7 @@ document.addEventListener('DOMContentLoaded', function() {
     );
     
     // Store property ID in marker for reference
-    marker.propertyId = property.id;
+    marker.propertyId = property.property_id;
     
     propertyMarkers.push(marker);
   });

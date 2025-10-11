@@ -22,13 +22,57 @@
         <a href="{{ route('client.inquiry') }}" class="py-4 px-1 {{ request()->routeIs('client.inquiry') ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700 hover:border-gray-300' }} font-medium text-sm focus:outline-none">
           Inquiries
         </a>
-        <button class="py-4 px-1 text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm focus:outline-none">
-          Favorites
-        </button>
-        <button class="py-4 px-1 text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm focus:outline-none">
-          Reviews
-        </button>
       </nav>
+    </div>
+
+    <!-- Continue Renting Requests -->
+    <div class="mt-8">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4">Continue Renting Requests</h2>
+        
+        @if(isset($rentalRequests) && count($rentalRequests) > 0)
+            <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Property</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Request Date</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        @foreach($rentalRequests as $request)
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm font-medium text-gray-900">{{ $request->property_name }}</div>
+                                    <div class="text-sm text-gray-500">{{ $request->property_location }}</div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                    {{ \Carbon\Carbon::parse($request->created_at)->format('M j, Y') }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                        Pending Response
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <button data-property-id="{{ $request->property_id }}" data-response="yes" class="renting-response-btn text-green-600 hover:text-green-900 mr-3">Yes, Continue</button>
+                                    <button data-property-id="{{ $request->property_id }}" data-response="no" class="renting-response-btn text-red-600 hover:text-red-900">No, Thanks</button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <h3 class="mt-2 text-sm font-medium text-gray-900">No rental requests</h3>
+                <p class="mt-1 text-sm text-gray-500">You don't have any pending requests to continue renting.</p>
+            </div>
+        @endif
     </div>
 
     <!-- Account Section -->
@@ -221,5 +265,44 @@
         openEditProfileModal();
       });
     }
+    
+    // Handle renting response buttons
+    document.querySelectorAll('.renting-response-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const propertyId = this.getAttribute('data-property-id');
+            const response = this.getAttribute('data-response');
+            
+            fetch('{{ route("client.continue.renting") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({
+                    property_id: propertyId,
+                    response: response
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    if (data.redirect) {
+                        // Redirect to booking page
+                        window.location.href = data.redirect;
+                    } else {
+                        // Show success message and refresh the page
+                        alert(data.message);
+                        location.reload();
+                    }
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while processing your request.');
+            });
+        });
+    });
   });
 </script>

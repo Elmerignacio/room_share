@@ -15,20 +15,23 @@ class OwnerController extends Controller
 {
     public function Ownerdashboard(Request $request)
     {
+        // Get user ID from session
+        $userId = $request->session()->get('user_id');
+        
         // Calculate property statistics
         $totalProperties = DB::table('addproperties')
-                             ->where('email', $request->session()->get('user_email'))
+                             ->where('user_id', $userId)
                              ->count();
 
         $newThisMonth = DB::table('addproperties')
-                          ->where('email', $request->session()->get('user_email'))
+                          ->where('user_id', $userId)
                           ->whereMonth('created_at', now()->month)
                           ->count();
 
         // Get properties for this owner - explicitly select all fields
         $properties = DB::table('addproperties')
                         ->select('*') // Explicitly select all fields
-                        ->where('email', $request->session()->get('user_email'))
+                        ->where('user_id', $userId)
                         ->get()
                         ->map(function($property) {
                             $property->images = $property->images ? json_decode($property->images, true) : [];
@@ -43,8 +46,7 @@ class OwnerController extends Controller
         }
 
         // Get user data
-        $userId = $request->session()->get('user_id');
-        $user = DB::table('users')->where('id', $userId)->first();
+        $user = DB::table('users')->where('user_id', $userId)->first();
         
         $userData = [
             'id'    => $request->session()->get('user_id'),
@@ -56,9 +58,9 @@ class OwnerController extends Controller
 
         // Get bookings for properties owned by this user
         $bookings = DB::table('bookings')
-            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.id')
+            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.property_id')
             ->select('bookings.*')
-            ->where('addproperties.email', $request->session()->get('user_email'))
+            ->where('addproperties.user_id', $userId)
             ->get();
 
         // Calculate booking statistics
@@ -112,22 +114,22 @@ class OwnerController extends Controller
 
         // Calculate tenant statistics
         $totalTenants = DB::table('bookings')
-            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.id')
-            ->join('users', 'bookings.client_id', '=', 'users.id')
-            ->where('addproperties.email', $request->session()->get('user_email'))
+            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.property_id')
+            ->join('users', 'bookings.client_id', '=', 'users.user_id')
+            ->where('addproperties.user_id', $userId)
             ->where('bookings.status', 'completed')
-            ->distinct('users.id')
-            ->count('users.id');
+            ->distinct('users.user_id')
+            ->count('users.user_id');
 
         $tenantsThisMonth = DB::table('bookings')
-            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.id')
-            ->join('users', 'bookings.client_id', '=', 'users.id')
-            ->where('addproperties.email', $request->session()->get('user_email'))
+            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.property_id')
+            ->join('users', 'bookings.client_id', '=', 'users.user_id')
+            ->where('addproperties.user_id', $userId)
             ->where('bookings.status', 'completed')
             ->whereMonth('bookings.created_at', now()->month)
             ->whereYear('bookings.created_at', now()->year)
-            ->distinct('users.id')
-            ->count('users.id');
+            ->distinct('users.user_id')
+            ->count('users.user_id');
 
         return view('Owner.dashboard', compact(
             'properties', 
@@ -143,13 +145,51 @@ class OwnerController extends Controller
         ));
     }
 
+    public function OwnerRental(Request $request)
+    {
+        // Get user ID from session
+        $userId = $request->session()->get('user_id');
+        
+        // Fetch user data from database including avatar
+        $user = DB::table('users')->where('user_id', $userId)->first();
+        
+        $userData = [
+            'id'    => $request->session()->get('user_id'),
+            'name'  => $request->session()->get('user_name'),
+            'email' => $request->session()->get('user_email'),
+            'role'  => $request->session()->get('user_role'),
+            'avatar' => $user ? $user->avatar : null,
+        ];
+        
+        // Fetch active and completed bookings for properties owned by this user
+        $rentals = DB::table('bookings')
+            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.property_id')
+            ->join('users as clients', 'bookings.client_id', '=', 'clients.user_id')
+            ->select(
+                'bookings.*',
+                'clients.name as client_name',
+                'clients.email as client_email',
+                'clients.contact_number as client_profile_phone',
+                'bookings.contact_number as booking_phone',
+                'addproperties.apartment as property_name',
+                'addproperties.location as property_location',
+                'addproperties.rental_type as rental_type'
+            )
+            ->where('addproperties.user_id', $userId)
+            ->whereIn('bookings.status', ['active', 'completed']) // Show both active and completed rentals
+            ->orderBy('bookings.created_at', 'desc')
+            ->get();
+        
+        return view('Owner.rental', compact('userData', 'rentals'));
+    }
+
     public function OwnerBooking(Request $request)
     {
         // Get user ID from session
         $userId = $request->session()->get('user_id');
         
         // Fetch user data from database including avatar
-        $user = DB::table('users')->where('id', $userId)->first();
+        $user = DB::table('users')->where('user_id', $userId)->first();
         
         $userData = [
             'id'    => $request->session()->get('user_id'),
@@ -159,10 +199,29 @@ class OwnerController extends Controller
             'avatar' => $user ? $user->avatar : null,
         ];
 
+        // Fetch active and completed bookings (rentals) for properties owned by this user
+        $rentals = DB::table('bookings')
+            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.property_id')
+            ->join('users as clients', 'bookings.client_id', '=', 'clients.user_id')
+            ->select(
+                'bookings.*',
+                'clients.name as client_name',
+                'clients.email as client_email',
+                'clients.contact_number as client_profile_phone',
+                'bookings.contact_number as booking_phone',
+                'addproperties.apartment as property_name',
+                'addproperties.location as property_location',
+                'addproperties.rental_type as rental_type'
+            )
+            ->where('addproperties.user_id', $userId)
+            ->whereIn('bookings.status', ['active', 'completed']) // Show both active and completed rentals
+            ->orderBy('bookings.created_at', 'desc')
+            ->get();
+
         // Get bookings for properties owned by this user
         $bookings = DB::table('bookings')
-            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.id')
-            ->join('users as clients', 'bookings.client_id', '=', 'clients.id')
+            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.property_id')
+            ->join('users as clients', 'bookings.client_id', '=', 'clients.user_id')
             ->select(
                 'bookings.*',
                 'addproperties.apartment as property_name',
@@ -170,9 +229,10 @@ class OwnerController extends Controller
                 'addproperties.rental_type as rental_type',
                 'clients.name as client_name',
                 'clients.email as client_email',
-                'clients.contact_number as client_phone'
+                'clients.contact_number as client_profile_phone',
+                'bookings.contact_number as booking_phone'
             )
-            ->where('addproperties.email', $request->session()->get('user_email'))
+            ->where('addproperties.user_id', $userId)
             ->orderBy('bookings.created_at', 'desc')
             ->get();
 
@@ -185,33 +245,39 @@ class OwnerController extends Controller
         
         // Calculate occupancy rate (simplified)
         $totalProperties = DB::table('addproperties')
-            ->where('email', $request->session()->get('user_email'))
+            ->where('user_id', $userId)
             ->count();
         $occupancyRate = $totalProperties > 0 ? round(($activeBookings / $totalProperties) * 100, 0) : 0;
         
         // Get notification count for the owner
         $ownerEmail = $request->session()->get('user_email');
-        $notificationCount = NotificationHelper::getUnreadCount($ownerEmail);
+        $notificationCount = NotificationHelper::getUnreadCount($userId);
+        
+        // Mark all new_booking notifications as read when visiting the bookings page
+        NotificationHelper::markTypeAsRead($userId, 'new_booking');
 
         return view('Owner.booking', compact('userData', 'bookings', 'pendingRequests', 'activeBookings', 'thisMonth', 'occupancyRate', 'notificationCount'));
     }
 
-
-public function OwnerProperty(Request $request)
+    public function OwnerProperty(Request $request)
     {
-        $properties = DB::table('addproperties')
-            ->where('email', $request->session()->get('user_email'))
-            ->get()
-            ->map(function($property) {
-                $property->images = $property->images ? json_decode($property->images, true) : [];
-                return $property;
-            });
-
         // Get user ID from session
         $userId = $request->session()->get('user_id');
         
+        // Implement pagination - load 12 properties per page
+        $properties = DB::table('addproperties')
+            ->select('*')
+            ->where('user_id', $userId)
+            ->paginate(12); // Load 12 properties per page
+        
+        // Process images for each property
+        $properties->getCollection()->map(function($property) {
+            $property->images = $property->images ? json_decode($property->images, true) : [];
+            return $property;
+        });
+
         // Fetch user data from database including avatar
-        $user = DB::table('users')->where('id', $userId)->first();
+        $user = DB::table('users')->where('user_id', $userId)->first();
         
         $userData = [
             'id'    => $request->session()->get('user_id'),
@@ -224,122 +290,142 @@ public function OwnerProperty(Request $request)
         return view('Owner.property', compact('properties', 'userData'));
     }
 
+    public function store(Request $request)
+    {
+        try {
+            // Step 1: Validate input
+            $request->validate([
+                'apartment'     => 'required|string|max:255',
+                'location'      => 'required|string|max:255',
+                'latitude'      => 'nullable|numeric',
+                'longitude'      => 'nullable|numeric',
+                'rental_type'   => 'required|string|in:Long term rentals,Daily rentals',
+                'property_type' => 'required|string|in:Apartment',
+                'price'         => 'required|numeric',
+                'bedrooms'      => 'required|integer',
+                'bathrooms'      => 'required|integer',
+                'area'          => 'required|integer',
+                'images.*'      => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120', 
+                'description'   => 'nullable|string',
+            ]);
+            
+            // Custom validation: if latitude is provided, longitude must also be provided and vice versa
+            $latitude = $request->latitude;
+            $longitude = $request->longitude;
+            
+            // Handle empty strings
+            if ($latitude === '' || $latitude === null) $latitude = null;
+            if ($longitude === '' || $longitude === null) $longitude = null;
+            
+            if (($latitude && !$longitude) || (!$latitude && $longitude)) {
+                return redirect()->back()->withErrors(['coordinates' => 'Both latitude and longitude must be provided together.'])->withInput();
+            }
+            
+            // If both are null, set default coordinates
+            if (!$latitude && !$longitude) {
+                $latitude = 8.85;
+                $longitude = 125.09;
+            }
 
-public function store(Request $request)
-{
-    try {
-        // Step 1: Validate input
-        $request->validate([
-            'apartment'     => 'required|string|max:255',
-            'location'      => 'required|string|max:255',
-            'latitude'      => 'required|numeric',
-            'longitude'      => 'required|numeric',
-            'rental_type'   => 'required|string|in:Long term rentals,Short term rentals,Daily rentals',
-            'property_type' => 'required|string|in:Apartment & Condo,House',
-            'price'         => 'required|numeric',
-            'bedrooms'      => 'required|integer',
-            'bathrooms'      => 'required|integer',
-            'area'          => 'required|integer',
-            'images.*'      => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048', 
-            'description'   => 'nullable|string',
-        ]);
-
-        // Check if owner has GCash details before allowing property creation
-        $ownerEmail = $request->session()->get('user_email');
-        if ($ownerEmail) {
-            $owner = DB::table('users')->where('email', $ownerEmail)->first();
+            // Get user ID from session
+            $userId = $request->session()->get('user_id');
+            
+            // Check if owner has GCash details before allowing property creation
+            // Check if owner has required GCash information
+            if ($userId) {
+                $owner = DB::table('users')->where('user_id', $userId)->first();
                 
-                // Check if owner has required GCash information
-                if (!$owner || empty($owner->gcash_account_name) || empty($owner->gcash_account_number)) {
+                // Check GCash details with trimming to handle whitespace
+                if (!$owner || empty(trim($owner->gcash_account_name ?? '')) || empty(trim($owner->gcash_account_number ?? ''))) {
                     return redirect()->back()->withErrors([
                         'gcash' => 'You must set up your GCash account details in your profile before adding properties. Please update your GCash information in Account Settings.'
                     ])->withInput();
                 }
             }
 
-            $images = [];
-            if ($request->hasFile('images')) {
-                foreach ($request->file('images') as $file) {
-                    try {
-                        $imageName = time() . '_' . uniqid() . '_' . $file->getClientOriginalName();
-                        $file->move(public_path('uploads'), $imageName);
+                $images = [];
+                if ($request->hasFile('images')) {
+                    foreach ($request->file('images') as $file) {
+                        try {
+                            $imageName = time() . '_' . uniqid() . '_' . $file->getClientOriginalName();
+                            $file->move(public_path('uploads'), $imageName);
 
-                        $images[] = 'uploads/' . $imageName;
+                            $images[] = 'uploads/' . $imageName;
 
-                    } catch (\Exception $e) {
-                        Log::error('Failed to upload image: ' . $e->getMessage(), [
-                            'file' => $e->getFile(),
-                            'line' => $e->getLine(),
-                            'stack' => $e->getTraceAsString(),
-                            'request' => $request->all()
-                        ]);
-                        return redirect()->back()->withErrors([
-                            'images' => 'One or more images failed to upload.'
-                        ])->withInput();
+                        } catch (\Exception $e) {
+                            Log::error('Failed to upload image: ' . $e->getMessage(), [
+                                'file' => $e->getFile(),
+                                'line' => $e->getLine(),
+                                'stack' => $e->getTraceAsString(),
+                                'request' => $request->all()
+                            ]);
+                            return redirect()->back()->withErrors([
+                                'images' => 'One or more images failed to upload.'
+                            ])->withInput();
+                        }
                     }
                 }
-            }
 
-            $ownerName  = $request->session()->get('user_name');
-            $ownerEmail = $request->session()->get('user_email');
+                $ownerName  = $request->session()->get('user_name');
+                $ownerEmail = $request->session()->get('user_email');
 
-            if (!$ownerName || !$ownerEmail) {
-                Log::error('Property store failed: No logged-in user found.', ['request' => $request->all()]);
-                return redirect()->back()->withErrors(['auth' => 'You must be logged in to add a property.'])->withInput();
-            }
-            
-            // Get owner's GCash details to store with property
-            $ownerGcashDetails = [
-                'gcash_account_name' => null,
-                'gcash_account_number' => null,
-                'gcash_qr_code' => null
-            ];
-            
-            if ($ownerEmail) {
-                $owner = DB::table('users')->where('email', $ownerEmail)->first();
-                if ($owner) {
-                    $ownerGcashDetails['gcash_account_name'] = $owner->gcash_account_name;
-                    $ownerGcashDetails['gcash_account_number'] = $owner->gcash_account_number;
-                    $ownerGcashDetails['gcash_qr_code'] = $owner->gcash_qr_code;
+                if (!$ownerName || !$ownerEmail) {
+                    Log::error('Property store failed: No logged-in user found.', ['request' => $request->all()]);
+                    return redirect()->back()->withErrors(['auth' => 'You must be logged in to add a property.'])->withInput();
                 }
-            }
-            
-            // Convert daily rate to monthly rate if rental type is "Daily rentals"
-            $price = $request->price;
-            if ($request->rental_type === 'Daily rentals') {
-                // Convert daily rate to monthly rate (30 days per month)
-                $price = $request->price * 30;
-            }
-            
-            try {
-                DB::table('addproperties')->insert([
-                    'owner_name'     => $ownerName,
-                    'email'          => $ownerEmail,
-                    'apartment'      => $request->apartment,
-                    'location'       => $request->location,
-                    'latitude'       => $request->latitude,
-                    'longitude'      => $request->longitude,
-                    'available_date' => now()->toDateString(), // Automatically set to today's date
-                    'rental_type'    => $request->rental_type,
-                    'property_type'  => $request->property_type,
-                    'price'          => $price, // Use converted price
-                    'bedrooms'       => $request->bedrooms,
-                    'bathrooms'      => $request->bathrooms,
-                    'area'           => $request->area,
-                    'images'         => json_encode($images), 
-                    'description'    => $request->description,
-                    'status'         => 'Pending',
-                    'gcash_account_name' => $ownerGcashDetails['gcash_account_name'],
-                    'gcash_account_number' => $ownerGcashDetails['gcash_account_number'],
-                    'gcash_qr_code' => $ownerGcashDetails['gcash_qr_code'],
-                    'created_at'     => now(),
-                    'updated_at'     => now(),
-                ]);
+                
+                // Get owner's GCash details to store with property
+                $ownerGcashDetails = [
+                    'gcash_account_name' => null,
+                    'gcash_account_number' => null,
+                    'gcash_qr_code' => null
+                ];
+                
+                if ($userId) {
+                    $owner = DB::table('users')->where('user_id', $userId)->first();
+                    if ($owner) {
+                        $ownerGcashDetails['gcash_account_name'] = $owner->gcash_account_name;
+                        $ownerGcashDetails['gcash_account_number'] = $owner->gcash_account_number;
+                        $ownerGcashDetails['gcash_qr_code'] = $owner->gcash_qr_code;
+                    }
+                }
+                
+                // Convert daily rate to monthly rate if rental type is "Daily rentals"
+                $price = $request->price;
+                if ($request->rental_type === 'Daily rentals') {
+                    // Convert daily rate to monthly rate (30 days per month)
+                    $price = $request->price * 30;
+                }
+                
+                try {
+                    DB::table('addproperties')->insert([
+                        'user_id'        => $userId,
+                        'owner_name'     => $ownerName,
+                        'apartment'      => $request->apartment,
+                        'location'       => $request->location,
+                        'latitude'       => $latitude,
+                        'longitude'      => $longitude,
+                        'available_date' => now()->toDateString(), // Automatically set to today's date
+                        'rental_type'    => $request->rental_type,
+                        'property_type'  => $request->property_type,
+                        'price'          => $price, // Use converted price
+                        'bedrooms'       => $request->bedrooms,
+                        'bathrooms'      => $request->bathrooms,
+                        'area'           => $request->area,
+                        'images'         => json_encode($images), 
+                        'description'    => $request->description,
+                        'status'         => 'Pending',
+                        'gcash_account_name' => $ownerGcashDetails['gcash_account_name'],
+                        'gcash_account_number' => $ownerGcashDetails['gcash_account_number'],
+                        'gcash_qr_code' => $ownerGcashDetails['gcash_qr_code'],
+                        'created_at'     => now(),
+                        'updated_at'     => now(),
+                    ]);
                 
                 // Create notification for admin about new property request
                 NotificationHelper::createPropertyRequestNotification(
                     $ownerName,
-                    $ownerEmail,
+                    $userId, // Fixed: was $ownerEmail, should be $userId
                     [
                         'apartment' => $request->apartment,
                         'location' => $request->location,
@@ -381,59 +467,103 @@ public function store(Request $request)
 }
 
 
-public function update(Request $request, $id)
+public function update(Request $request, $propertyId)
 {
     try {
+        // Step 1: Validate input
+        $request->validate([
+            'apartment'     => 'required|string|max:255',
+            'location'      => 'required|string|max:255',
+            'latitude'      => 'required|numeric',
+            'longitude'     => 'required|numeric',
+            'rental_type'   => 'required|string|in:Long term rentals,Daily rentals',
+            'property_type' => 'required|string|in:Apartment',
+            'price'         => 'required|numeric',
+            'bedrooms'      => 'required|integer',
+            'bathrooms'     => 'required|integer',
+            'area'          => 'required|integer',
+            'status'        => 'nullable|string|in:Pending,available,occupied',
+        ]);
+
         // Get the current property before updating
-        $currentProperty = DB::table('addproperties')->where('id', $id)->first();
+        $currentProperty = DB::table('addproperties')->where('property_id', $propertyId)->first();
             
-            // Convert daily rate to monthly rate if rental type is "Daily rentals"
-            $price = $request->price;
-            if ($request->rental_type === 'Daily rentals') {
-                // Convert daily rate to monthly rate (30 days per month)
-                $price = $request->price * 30;
-            }
-            
-            $data = [
-                'apartment'     => $request->apartment,
-                'location'      => $request->location,
-                'latitude'      => $request->latitude,
-                'longitude'     => $request->longitude,
-                'price'         => $price, // Use converted price
-                'bedrooms'      => $request->bedrooms,
-                'bathrooms'     => $request->bathrooms,
-                'area'          => $request->area,
-                'status'        => $request->status,
-                'rental_type'   => $request->rental_type,
-                'property_type' => $request->property_type,
-                'updated_at'    => now(),
-            ];
-
-            if ($request->hasFile('image')) {
-                $imageName = time().'_'.$request->file('image')->getClientOriginalName();
-                $request->file('image')->move(public_path('uploads'), $imageName);
-                $data['images'] = 'uploads/' . $imageName;
-            }
-
-            DB::table('addproperties')->where('id', $id)->update($data);
-            
-            // If the status was manually changed, we should check if there are any active bookings
-            if ($currentProperty && isset($request->status) && $currentProperty->status !== $request->status) {
-                // Log this manual status change for debugging purposes
-                Log::info('Property status manually changed', [
-                    'property_id' => $id,
-                    'old_status' => $currentProperty->status,
-                    'new_status' => $request->status
-                ]);
-            }
-
-            return response()->json([
-                'success' => true,
-                'image'   => isset($imageName) ? asset('uploads/'.$imageName) : null
-            ]);
-        } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
+        // Convert daily rate to monthly rate if rental type is "Daily rentals"
+        $price = $request->price;
+        if ($request->rental_type === 'Daily rentals') {
+            // Convert daily rate to monthly rate (30 days per month)
+            $price = $request->price * 30;
         }
+        
+        $data = [
+            'apartment'     => $request->apartment,
+            'location'      => $request->location,
+            'latitude'      => $request->latitude,
+            'longitude'     => $request->longitude,
+            'price'         => $price, // Use converted price
+            'bedrooms'      => $request->bedrooms,
+            'bathrooms'     => $request->bathrooms,
+            'area'          => $request->area,
+            'rental_type'   => $request->rental_type,
+            'property_type' => $request->property_type,
+            'updated_at'    => now(),
+        ];
+        
+        // Only update status if it's provided (not null)
+        if ($request->has('status') && $request->status !== null) {
+            $data['status'] = $request->status;
+        }
+
+        if ($request->hasFile('image')) {
+            $imageName = time().'_'.$request->file('image')->getClientOriginalName();
+            $request->file('image')->move(public_path('uploads'), $imageName);
+            $data['images'] = 'uploads/' . $imageName;
+        }
+
+        DB::table('addproperties')->where('property_id', $propertyId)->update($data);
+        
+        // If the status was manually changed, we should check if there are any active bookings
+        if ($currentProperty && isset($request->status) && $currentProperty->status !== $request->status) {
+            // Log this manual status change for debugging purposes
+            Log::info('Property status manually changed', [
+                'property_id' => $propertyId,
+                'old_status' => $currentProperty->status,
+                'new_status' => $request->status
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'image'   => isset($imageName) ? asset('uploads/'.$imageName) : null
+        ]);
+    } catch (\Illuminate\Validation\ValidationException $ve) {
+        Log::warning('Property validation failed', [
+            'errors' => $ve->errors(),
+            'request' => $request->all(),
+            'request_data_types' => [
+                'apartment' => gettype($request->apartment),
+                'location' => gettype($request->location),
+                'latitude' => gettype($request->latitude),
+                'longitude' => gettype($request->longitude),
+                'price' => gettype($request->price),
+                'bedrooms' => gettype($request->bedrooms),
+                'bathrooms' => gettype($request->bathrooms),
+                'area' => gettype($request->area),
+                'rental_type' => gettype($request->rental_type),
+                'property_type' => gettype($request->property_type),
+                'status' => gettype($request->status),
+            ]
+        ]);
+        return response()->json(['success' => false, 'errors' => $ve->errors()], 422);
+    } catch (\Exception $e) {
+        Log::error('Unexpected error updating property: ' . $e->getMessage(), [
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+            'stack' => $e->getTraceAsString(),
+            'request' => $request->all()
+        ]);
+        return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
+    }
 }
 
 
@@ -446,14 +576,14 @@ public function updateImage(Request $request)
         $request->validate([
             'image' => 'required|image|mimes:jpeg,jpg,png|max:2048',
             'index' => 'required|integer|min:0',
-            'property_id' => 'required|integer|exists:addproperties,id',
+            'property_id' => 'required|integer|exists:addproperties,property_id',
         ]);
 
         Log::info('Validation passed');
 
         // Find property by ID (much more accurate)
         $property = DB::table('addproperties')
-            ->where('id', $request->property_id)
+            ->where('property_id', $request->property_id)
             ->first();
 
         if (!$property) {
@@ -500,7 +630,7 @@ public function updateImage(Request $request)
 
         // Update property using ID
         $updated = DB::table('addproperties')
-            ->where('id', $request->property_id)
+            ->where('property_id', $request->property_id)
             ->update([
                 'images' => json_encode($images),
                 'updated_at' => now()
@@ -550,7 +680,7 @@ public function addMoreImages(Request $request)
     try {
         // Validation
         $request->validate([
-            'property_id' => 'required|integer|exists:addproperties,id',
+            'property_id' => 'required|integer|exists:addproperties,property_id',
             'new_images' => 'required|array|min:1',
             'new_images.*' => 'required|image|mimes:jpeg,jpg,png,gif,webp|max:2048',
         ]);
@@ -559,7 +689,7 @@ public function addMoreImages(Request $request)
 
         // Find property by ID
         $property = DB::table('addproperties')
-            ->where('id', $request->property_id)
+            ->where('property_id', $request->property_id)
             ->first();
 
         if (!$property) {
@@ -609,7 +739,7 @@ public function addMoreImages(Request $request)
 
         // Update property with new images array
         $updated = DB::table('addproperties')
-            ->where('id', $request->property_id)
+            ->where('property_id', $request->property_id)
             ->update([
                 'images' => json_encode($allImages),
                 'updated_at' => now()
@@ -672,14 +802,14 @@ public function addMoreImages(Request $request)
         // Validation
         $request->validate([
             'index' => 'required|integer|min:0',
-            'property_id' => 'required|integer|exists:addproperties,id',
+            'property_id' => 'required|integer|exists:addproperties,property_id',
         ]);
 
         Log::info('Validation passed');
 
         // Find property by ID
         $property = DB::table('addproperties')
-            ->where('id', $request->property_id)
+            ->where('property_id', $request->property_id)
             ->first();
 
         if (!$property) {
@@ -731,7 +861,7 @@ public function addMoreImages(Request $request)
 
         // Update property with new images array
         $updated = DB::table('addproperties')
-            ->where('id', $request->property_id)
+            ->where('property_id', $request->property_id)
             ->update([
                 'images' => json_encode($images),
                 'updated_at' => now()
@@ -787,7 +917,7 @@ public function addMoreImages(Request $request)
         $userId = $request->session()->get('user_id');
         
         // Fetch user data from database including avatar
-        $user = DB::table('users')->where('id', $userId)->first();
+        $user = DB::table('users')->where('user_id', $userId)->first();
         
         $userData = [
             'id'    => $request->session()->get('user_id'),
@@ -822,6 +952,9 @@ public function addMoreImages(Request $request)
                 );
                 // Store property ID for use in the view
                 $propertyId = $conversation->property_id;
+                
+                // Mark client messages as read
+                ChatHelper::markMessagesAsReadForClientInquiry($request->session()->get('user_email'), $selectedAdminName);
             } else {
                 // Get admin conversation messages
                 $messages = ChatHelper::getOwnerMessagesWithAdminOrClient(
@@ -829,6 +962,9 @@ public function addMoreImages(Request $request)
                     $selectedAdminName, 
                     false // not client inquiry
                 );
+                
+                // Mark admin messages as read
+                ChatHelper::markMessagesAsReadForAdmin($request->session()->get('user_email'), $selectedAdminName);
             }
         }
 
@@ -869,26 +1005,31 @@ public function addMoreImages(Request $request)
             $isClientInquiry = false;
             $clientName = null;
             
-            // Get client inquiries to check if this admin_name matches a client
-            $clientInquiries = DB::table('messages')
-                ->select('name as client_name')
-                ->where('email', $ownerEmail)
-                ->where('sender_type', 'client')
-                ->groupBy('name')
-                ->get();
-                
-            foreach ($clientInquiries as $inquiry) {
-                if ($request->admin_name === $inquiry->client_name) {
-                    $isClientInquiry = true;
-                    $clientName = $inquiry->client_name;
-                    break;
+            // Get the owner's user_id
+            $owner = DB::table('users')->where('email', $ownerEmail)->first();
+            
+            if ($owner) {
+                // Get client inquiries to check if this admin_name matches a client
+                $clientInquiries = DB::table('messages')
+                    ->select('name as client_name')
+                    ->where('user_id', $owner->user_id)
+                    ->where('sender_type', 'client')
+                    ->groupBy('name')
+                    ->get();
+                    
+                foreach ($clientInquiries as $inquiry) {
+                    if ($request->admin_name === $inquiry->client_name) {
+                        $isClientInquiry = true;
+                        $clientName = $inquiry->client_name;
+                        break;
+                    }
                 }
             }
             
             if ($isClientInquiry) {
                 // Get client email from messages table
                 $clientMessage = DB::table('messages')
-                    ->where('email', $ownerEmail)
+                    ->where('user_id', $owner->user_id)
                     ->where('name', $clientName)
                     ->where('sender_type', 'client')
                     ->first();
@@ -896,7 +1037,7 @@ public function addMoreImages(Request $request)
                 if ($clientMessage) {
                     // Save owner's reply to the client
                     $data = [
-                        'email' => $clientMessage->email, // Owner's email
+                        'user_id' => $clientMessage->user_id, // Owner's user_id
                         'name' => $clientName, // Client's name
                         'message' => $request->message,
                         'sender_type' => 'owner_reply_to_client',
@@ -906,9 +1047,9 @@ public function addMoreImages(Request $request)
                     ];
                     
                     // Add property_id if provided or available in the original message
-                    if ($request->has('property_id')) {
+                    if ($request->has('property_id') && $request->property_id) {
                         $data['property_id'] = $request->property_id;
-                    } elseif (isset($clientMessage->property_id)) {
+                    } elseif (isset($clientMessage->property_id) && $clientMessage->property_id) {
                         $data['property_id'] = $clientMessage->property_id;
                     }
                     
@@ -995,8 +1136,17 @@ public function addMoreImages(Request $request)
                 ], 401);
             }
             
-            $notifications = NotificationHelper::getUserNotifications($ownerEmail, 10);
-            $unreadCount = NotificationHelper::getUnreadCount($ownerEmail);
+            // Get user ID from email
+            $user = DB::table('users')->where('email', $ownerEmail)->first();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found.'
+                ], 404);
+            }
+            
+            $notifications = NotificationHelper::getUserNotifications($user->user_id, 10);
+            $unreadCount = NotificationHelper::getUnreadCount($user->user_id);
             
             return response()->json([
                 'success' => true,
@@ -1032,16 +1182,25 @@ public function addMoreImages(Request $request)
                 ], 401);
             }
             
+            // Get user ID from email
+            $user = DB::table('users')->where('email', $ownerEmail)->first();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found.'
+                ], 404);
+            }
+            
             // Verify notification belongs to this user
             $notification = DB::table('notifications')
-                ->where('id', $notificationId)
-                ->where('user_email', $ownerEmail)
+                ->where('notification_id', $notificationId)
+                ->where('user_id', $user->user_id)
                 ->first();
                 
             if (!$notification) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Notification not found'
+                    'message' => 'Notification not found or does not belong to you'
                 ], 404);
             }
             
@@ -1081,7 +1240,16 @@ public function addMoreImages(Request $request)
                 ], 401);
             }
             
-            NotificationHelper::markAllAsRead($ownerEmail);
+            // Get user ID from email
+            $user = DB::table('users')->where('email', $ownerEmail)->first();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found.'
+                ], 404);
+            }
+            
+            NotificationHelper::markAllAsRead($user->user_id);
             
             return response()->json([
                 'success' => true,
@@ -1116,7 +1284,7 @@ public function addMoreImages(Request $request)
         }
         
         // Fetch user data from database
-        $userData = DB::table('users')->where('id', $userId)->first();
+        $userData = DB::table('users')->where('user_id', $userId)->first();
         
         // If user not found, redirect to login
         if (!$userData) {
@@ -1124,7 +1292,7 @@ public function addMoreImages(Request $request)
         }
         
         $user = [
-            'id'    => $userData->id,
+            'id'    => $userData->user_id,
             'name'  => $userData->name,
             'email' => $userData->email,
             'role'  => $userData->role,
@@ -1203,7 +1371,7 @@ public function addMoreImages(Request $request)
             
             // Update user data in the database
             DB::table('users')
-                ->where('id', $userId)
+                ->where('user_id', $userId)
                 ->update($updateData);
             
             // Update session data
@@ -1264,7 +1432,7 @@ public function addMoreImages(Request $request)
         
         try {
             // Fetch user data from database
-            $user = DB::table('users')->where('id', $userId)->first();
+            $user = DB::table('users')->where('user_id', $userId)->first();
             
             // If user not found
             if (!$user) {
@@ -1278,7 +1446,7 @@ public function addMoreImages(Request $request)
             
             // Update password
             DB::table('users')
-                ->where('id', $userId)
+                ->where('user_id', $userId)
                 ->update([
                     'password' => Hash::make($validatedData['new_password']),
                     'updated_at' => now()
@@ -1297,311 +1465,212 @@ public function addMoreImages(Request $request)
     }
 
     /**
-     * Check if owner has GCash details
+     * Change user password
      */
-    public function checkGcashDetails(Request $request)
+    public function changePassword(Request $request)
     {
         try {
-            $ownerEmail = $request->session()->get('user_email');
-            
-            if (!$ownerEmail) {
-                return response()->json([
-                    'success' => false,
-                    'has_gcash' => false,
-                    'message' => 'User not authenticated'
-                ]);
+            $userId = $request->session()->get('user_id');
+            $user = DB::table('users')->where('user_id', $userId)->first();
+
+            if (!$user) {
+                return response()->json(['success' => false, 'message' => 'User not found.'], 404);
+            }
+
+            $validatedData = $request->validate([
+                'current_password' => 'required|string',
+                'new_password' => 'required|string|min:8',
+                'confirm_password' => 'required|string|same:new_password',
+            ]);
+
+            // Check if current password is correct
+            if (!Hash::check($validatedData['current_password'], $user->password)) {
+                return response()->json(['success' => false, 'message' => 'Current password is incorrect.'], 422);
             }
             
-            $owner = DB::table('users')->where('email', $ownerEmail)->first();
-            
-            if (!$owner) {
-                return response()->json([
-                    'success' => false,
-                    'has_gcash' => false,
-                    'message' => 'User not found'
+            // Update password
+            DB::table('users')
+                ->where('user_id', $userId)
+                ->update([
+                    'password' => Hash::make($validatedData['new_password']),
+                    'updated_at' => now()
                 ]);
-            }
-            
-            $hasGcash = !empty($owner->gcash_account_name) && !empty($owner->gcash_account_number);
             
             return response()->json([
-                'success' => true,
-                'has_gcash' => $hasGcash,
-                'message' => $hasGcash ? 'GCash details are set up' : 'GCash details are missing'
+                'success' => true, 
+                'message' => 'Password changed successfully!'
             ]);
-            
         } catch (\Exception $e) {
             return response()->json([
-                'success' => false,
-                'has_gcash' => false,
-                'message' => 'An error occurred while checking GCash details'
+                'success' => false, 
+                'message' => 'Failed to change password. Please try again.'
             ], 500);
         }
     }
 
-    public function OwnerRental(Request $request)
-    {
-        // Get user ID from session
-        $userId = $request->session()->get('user_id');
-        
-        // Fetch user data from database including avatar
-        $user = DB::table('users')->where('id', $userId)->first();
-        
-        $userData = [
-            'id'    => $request->session()->get('user_id'),
-            'name'  => $request->session()->get('user_name'),
-            'email' => $request->session()->get('user_email'),
-            'role'  => $request->session()->get('user_role'),
-            'avatar' => $user ? $user->avatar : null,
-        ];
-        
-        // Fetch active bookings (rentals) for properties owned by this user
-        $rentals = DB::table('bookings')
-            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.id')
-            ->join('users as clients', 'bookings.client_id', '=', 'clients.id')
-            ->select(
-                'bookings.*',
-                'clients.name as tenant_name',
-                'addproperties.apartment as property_name',
-                'addproperties.rental_type as rental_type'
-            )
-            ->where('addproperties.email', $request->session()->get('user_email'))
-            ->where('bookings.status', 'active') // Only show active rentals
-            ->orderBy('bookings.created_at', 'desc')
-            ->get();
-        
-        return view('Owner.rental', compact('userData', 'rentals'));
-    }
-    
-    /**
-     * Display GCash payment details for the owner
-     */
-    public function gcashPaymentDetails(Request $request)
-    {
-        // Get user ID from session
-        $userId = $request->session()->get('user_id');
-        
-        // Fetch user data from database including GCash details
-        $user = DB::table('users')->where('id', $userId)->first();
-        
-        $userData = [
-            'id'    => $request->session()->get('user_id'),
-            'name'  => $request->session()->get('user_name'),
-            'email' => $request->session()->get('user_email'),
-            'role'  => $request->session()->get('user_role'),
-            'avatar' => $user ? $user->avatar : null,
-            'gcash_account_name' => $user ? $user->gcash_account_name : null,
-            'gcash_account_number' => $user ? $user->gcash_account_number : null,
-            'gcash_qr_code' => $user && $user->gcash_qr_code ? asset($user->gcash_qr_code) : null,
-        ];
-        
-        // Get bookings with GCash payments pending verification for this owner's properties
-        $bookings = DB::table('bookings')
-            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.id')
-            ->join('users as clients', 'bookings.client_id', '=', 'clients.id')
-            ->select(
-                'bookings.*',
-                'addproperties.apartment as property_name',
-                'clients.name as client_name',
-                'clients.email as client_email'
-            )
-            ->where('addproperties.email', $request->session()->get('user_email'))
-            ->where('bookings.payment_method', 'gcash')
-            ->where('bookings.payment_status', 'pending_verification')
-            ->orderBy('bookings.created_at', 'desc')
-            ->get();
-        
-        return view('Owner.gcash-payment-details', compact('userData', 'user', 'bookings'));
-    }
-
-    /**
-     * Verify a GCash payment
-     */
-    public function verifyGcashPayment(Request $request, $bookingId)
-    {
-        try {
-            // Get the booking using Eloquent model to ensure events are triggered
-            $booking = Booking::with('property')->find($bookingId);
-            
-            if (!$booking) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Booking not found.'
-                ], 404);
-            }
-            
-            // Check if the booking has a property relationship
-            if (!$booking->property) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Property not found for this booking.'
-                ], 404);
-            }
-            
-            // Check if the property belongs to the owner
-            if ($booking->property->email !== $request->session()->get('user_email')) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'You do not have permission to verify this payment.'
-                ], 403);
-            }
-            
-            // Check if it's a GCash payment pending verification
-            if ($booking->payment_method !== 'gcash' || $booking->payment_status !== 'pending_verification') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'This payment cannot be verified.'
-                ], 400);
-            }
-            
-            // Update booking status to paid and reserved using Eloquent to trigger events
-            $booking->payment_status = 'paid';
-            $booking->status = 'reserved';
-            $booking->save();
-            
-            // The property status is automatically updated to 'reserved' by the Booking model event listener
-            
-            // Create notification for client
-            $client = DB::table('users')->where('id', $booking->client_id)->first();
-            if ($client) {
-                \App\Helpers\NotificationHelper::create(
-                    $client->email,
-                    'booking_payment_verified',
-                    'Payment Verified! 🎉',
-                    "Your GCash payment for booking #{$booking->booking_id} has been verified. Your apartment is now reserved!",
-                    [
-                        'booking_id' => $booking->id,
-                        'booking_reference' => $booking->booking_id,
-                        'property_name' => $booking->property->apartment
-                    ]
-                );
-            }
-            
-            // Create automatic chat between owner and client when payment is verified
-            if ($client) {
-                // Get owner details
-                $owner = DB::table('users')->where('email', $request->session()->get('user_email'))->first();
-                
-                if ($owner) {
-                    // Create a welcome message in the chat
-                    $moveInDate = $booking->move_in_date ? $booking->move_in_date->format('F j, Y') : 'the date you specified';
-                    $message = "Hello {$client->name}! Your payment for booking #{$booking->booking_id} has been verified. " .
-                              "Your apartment reservation is confirmed and you can move in on {$moveInDate}. " .
-                              "If you have any questions or need assistance, feel free to message me here. " .
-                              "Thank you for choosing our property!";
-                    
-                    // Insert the chat message
-                    DB::table('messages')->insert([
-                        'email' => $owner->email, // Owner's email
-                        'name' => $client->name,  // Client's name
-                        'message' => $message,
-                        'sender_type' => 'owner_reply_to_client',
-                        'is_read' => false,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                        'property_id' => $booking->property_id
-                    ]);
-                }
-            }
-            
-            return response()->json([
-                'success' => true,
-                'message' => 'Payment verified successfully! The booking is now reserved and a chat has been created with the client.'
-            ]);
-            
-        } catch (\Exception $e) {
-            // Log the error for debugging
-            Log::error('Error verifying GCash payment: ' . $e->getMessage(), [
-                'booking_id' => $bookingId,
-                'exception' => $e
-            ]);
-            
-            return response()->json([
-                'success' => false,
-                'message' => 'An error occurred while verifying the payment. Please try again.'
-            ], 500);
-        }
-    }
-    
     /**
      * Reject a GCash payment
      */
     public function rejectGcashPayment(Request $request, $bookingId)
     {
         try {
-            // Validate reason
-            $request->validate([
-                'reason' => 'required|string|max:500'
+            // Log the request for debugging
+            Log::info('Reject GCash Payment Request', [
+                'booking_id' => $bookingId,
+                'user_id' => $request->session()->get('user_id'),
+                'session_data' => $request->session()->all()
             ]);
+            
+            // Get user ID from session
+            $userId = $request->session()->get('user_id');
+            
+            // Log user ID
+            Log::info('User ID from session', ['user_id' => $userId]);
+            
+            // Get reason from JSON input
+            $input = json_decode($request->getContent(), true);
+            $reason = $input['reason'] ?? '';
+            
+            Log::info('Rejection reason', ['reason' => $reason]);
+            
+            if (empty($reason)) {
+                Log::info('Rejection reason is empty');
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Rejection reason is required.'
+                ], 400);
+            }
             
             // Get the booking using Eloquent model to ensure events are triggered
             $booking = Booking::with('property')->find($bookingId);
             
+            // Log booking data
+            Log::info('Booking data for rejection', ['booking' => $booking]);
+            
             if (!$booking) {
+                Log::info('Booking not found for rejection', ['booking_id' => $bookingId]);
                 return response()->json([
                     'success' => false,
                     'message' => 'Booking not found.'
                 ], 404);
             }
             
+            // Log booking property data
+            Log::info('Booking property data for rejection', ['property' => $booking->property]);
+            
             // Check if the booking has a property relationship
             if (!$booking->property) {
+                Log::info('Property not found for booking rejection', ['booking_id' => $bookingId]);
                 return response()->json([
                     'success' => false,
                     'message' => 'Property not found for this booking.'
                 ], 404);
             }
             
+            // Log property owner data
+            Log::info('Property owner data for rejection', [
+                'property_user_id' => $booking->property->user_id,
+                'session_user_id' => $userId
+            ]);
+            
             // Check if the property belongs to the owner
-            if ($booking->property->email !== $request->session()->get('user_email')) {
+            if ($booking->property->user_id != $userId) {
+                Log::info('Permission denied for rejection', [
+                    'property_user_id' => $booking->property->user_id,
+                    'session_user_id' => $userId
+                ]);
                 return response()->json([
                     'success' => false,
                     'message' => 'You do not have permission to reject this payment.'
                 ], 403);
             }
             
+            // Log payment data
+            Log::info('Payment data for rejection', [
+                'payment_method' => $booking->payment_method,
+                'payment_status' => $booking->payment_status
+            ]);
+            
             // Check if it's a GCash payment pending verification
             if ($booking->payment_method !== 'gcash' || $booking->payment_status !== 'pending_verification') {
+                Log::info('Payment cannot be rejected', [
+                    'payment_method' => $booking->payment_method,
+                    'payment_status' => $booking->payment_status
+                ]);
                 return response()->json([
                     'success' => false,
                     'message' => 'This payment cannot be rejected.'
                 ], 400);
             }
             
+            // Log before updating booking for rejection
+            Log::info('Updating booking status for rejection', [
+                'booking_id' => $bookingId,
+                'current_payment_status' => $booking->payment_status,
+                'current_status' => $booking->status
+            ]);
+            
             // Update booking status to rejected using Eloquent to trigger events
             $booking->payment_status = 'rejected';
             $booking->status = 'rejected';
-            $booking->rejection_reason = $request->reason;
+            $booking->rejection_reason = $reason;
             $booking->save();
+            
+            // Log after updating booking for rejection
+            Log::info('Booking updated successfully for rejection', [
+                'booking_id' => $bookingId,
+                'new_payment_status' => $booking->payment_status,
+                'new_status' => $booking->status
+            ]);
             
             // The property status is automatically updated to 'available' by the Booking model event listener
             
             // Create notification for client
-            $client = DB::table('users')->where('id', $booking->client_id)->first();
+            $client = DB::table('users')->where('user_id', $booking->client_id)->first();
+            Log::info('Client data for rejection notification', ['client' => $client]);
+            
             if ($client) {
-                \App\Helpers\NotificationHelper::create(
-                    $client->email,
-                    'booking_payment_rejected',
-                    'Payment Rejected ⚠️',
-                    "Your GCash payment for booking #{$booking->booking_id} has been rejected. Reason: {$request->reason}",
-                    [
-                        'booking_id' => $booking->id,
-                        'booking_reference' => $booking->booking_id,
-                        'rejection_reason' => $request->reason
-                    ]
-                );
+                Log::info('Creating rejection notification for client', [
+                    'client_user_id' => $client->user_id,
+                    'booking_id' => $booking->booking_id,
+                    'property_name' => $booking->property->apartment
+                ]);
+                
+                try {
+                    \App\Helpers\NotificationHelper::create(
+                        $client->user_id,
+                        'booking_payment_rejected',
+                        'Payment Rejected ⚠️',
+                        "Your GCash payment for booking #{$booking->booking_id} has been rejected. Reason: {$reason}",
+                        [
+                            'booking_id' => $booking->booking_id,
+                            'booking_reference' => $booking->booking_id,
+                            'property_name' => $booking->property->apartment,
+                            'rejection_reason' => $reason
+                        ]
+                    );
+                    Log::info('Rejection notification created successfully');
+                } catch (\Exception $e) {
+                    Log::error('Error creating rejection notification', [
+                        'error' => $e->getMessage(),
+                        'trace' => $e->getTraceAsString()
+                    ]);
+                }
             }
+            
+            Log::info('Payment rejection completed successfully', ['booking_id' => $bookingId]);
             
             return response()->json([
                 'success' => true,
-                'message' => 'Payment rejected successfully. The client has been notified.'
+                'message' => 'Payment rejected successfully! The booking has been cancelled and the client has been notified.'
             ]);
             
         } catch (\Exception $e) {
             // Log the error for debugging
             Log::error('Error rejecting GCash payment: ' . $e->getMessage(), [
                 'booking_id' => $bookingId,
-                'exception' => $e
+                'exception' => $e,
+                'trace' => $e->getTraceAsString()
             ]);
             
             return response()->json([
@@ -1612,44 +1681,68 @@ public function addMoreImages(Request $request)
     }
 
     /**
-     * Update booking status
+     * Update booking status by ID
      */
     public function updateBookingStatus(Request $request, $bookingId)
     {
         try {
             // Validate the request
             $request->validate([
-                'status' => 'required|in:pending,reserved,confirmed,active,completed,cancelled,rejected'
+                'status' => 'required|string|in:pending,reserved,active,confirmed,cancelled,rejected,completed'
             ]);
-            
-            // Find the booking using Eloquent model to trigger events
-            $booking = Booking::with('property')->find($bookingId);
-            
+
+            // Get user ID from session
+            $userId = $request->session()->get('user_id');
+
+            // Find the booking using Eloquent model to ensure events are triggered
+            $booking = Booking::with('property')
+                ->join('addproperties', 'bookings.property_id', '=', 'addproperties.property_id')
+                ->where('bookings.booking_id', $bookingId)
+                ->where('addproperties.user_id', $userId) // Use user_id instead of email
+                ->first();
+
             if (!$booking) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Booking not found.'
+                    'message' => 'Booking not found or you do not have permission to update it.'
                 ], 404);
             }
-            
-            // Check if the booking belongs to a property owned by this user
-            if (!$booking->property || $booking->property->email !== $request->session()->get('user_email')) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'You do not have permission to update this booking.'
-                ], 403);
-            }
+
+            // Store the old status
+            $oldStatus = $booking->status;
             
             // Update the booking status using Eloquent to trigger events
             $booking->status = $request->status;
             $booking->save();
-            
+
+            // If status changed to completed, send notification and message to tenant
+            if ($oldStatus !== 'completed' && $request->status === 'completed') {
+                // Get client information
+                $client = DB::table('users')
+                    ->where('user_id', $booking->client_id)
+                    ->first();
+                
+                if ($client) {
+                    // Create rental completion notification for client
+                    NotificationHelper::createRentalCompletionNotification(
+                        $booking->client_id,
+                        [
+                            'property_id' => $booking->property_id,
+                            'property_name' => $booking->property_name
+                        ]
+                    );
+                    
+                    // Send automatic message to client
+                    $this->sendRentalCompletionMessage($booking);
+                }
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'Booking status updated successfully.',
                 'status' => $request->status
             ]);
-            
+
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -1664,10 +1757,13 @@ public function addMoreImages(Request $request)
     public function getBookingDetails(Request $request, $bookingId)
     {
         try {
+            // Get user ID from session
+            $userId = $request->session()->get('user_id');
+            
             // Find the booking with related data
             $booking = DB::table('bookings')
-                ->join('addproperties', 'bookings.property_id', '=', 'addproperties.id')
-                ->join('users as clients', 'bookings.client_id', '=', 'clients.id')
+                ->join('addproperties', 'bookings.property_id', '=', 'addproperties.property_id')
+                ->join('users as clients', 'bookings.client_id', '=', 'clients.user_id')
                 ->select(
                     'bookings.*',
                     'addproperties.apartment as property_name',
@@ -1675,10 +1771,11 @@ public function addMoreImages(Request $request)
                     'addproperties.rental_type as rental_type',
                     'clients.name as client_name',
                     'clients.email as client_email',
-                    'clients.contact_number as client_phone'
+                    'clients.contact_number as client_profile_phone',
+                    'bookings.contact_number as booking_phone'
                 )
-                ->where('bookings.id', $bookingId)
-                ->where('addproperties.email', $request->session()->get('user_email'))
+                ->where('bookings.booking_id', $bookingId)
+                ->where('addproperties.user_id', $userId) // Use user_id instead of email
                 ->first();
 
             if (!$booking) {
@@ -1694,9 +1791,68 @@ public function addMoreImages(Request $request)
             ]);
 
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Error fetching owner booking details: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
                 'message' => 'An error occurred while fetching booking details.'
+            ], 500);
+        }
+    }
+
+    /**
+     * Delete a completed rental
+     */
+    public function deleteCompletedRental(Request $request, $bookingId)
+    {
+        try {
+            // Get user ID from session
+            $userId = $request->session()->get('user_id');
+
+            // Find the booking
+            $booking = DB::table('bookings')
+                ->join('addproperties', 'bookings.property_id', '=', 'addproperties.property_id')
+                ->where('bookings.booking_id', $bookingId)
+                ->where('addproperties.user_id', $userId)
+                ->first();
+
+            if (!$booking) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Booking not found or you do not have permission to delete it.'
+                ], 404);
+            }
+
+            // Check if the booking status is completed
+            if ($booking->status !== 'completed') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Only completed rentals can be deleted.'
+                ], 400);
+            }
+
+            // Delete the booking
+            DB::table('bookings')
+                ->where('booking_id', $bookingId)
+                ->delete();
+
+            // If property_id and client_id were provided, we could use them for additional actions
+            if ($request->has('property_id') && $request->has('client_id')) {
+                $propertyId = $request->get('property_id');
+                $clientId = $request->get('client_id');
+                
+                // Additional actions could be performed here if needed
+                // For example, logging the deletion or sending notifications
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Completed rental deleted successfully.'
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while deleting the completed rental.'
             ], 500);
         }
     }
@@ -1710,7 +1866,7 @@ public function addMoreImages(Request $request)
         $userId = $request->session()->get('user_id');
         
         // Fetch user data from database including avatar
-        $user = DB::table('users')->where('id', $userId)->first();
+        $user = DB::table('users')->where('user_id', $userId)->first();
         
         $userData = [
             'id'    => $request->session()->get('user_id'),
@@ -1722,13 +1878,16 @@ public function addMoreImages(Request $request)
 
         // Get properties owned by this user
         $properties = DB::table('addproperties')
-            ->where('email', $request->session()->get('user_email'))
+            ->where('user_id', $userId)
             ->get();
+            
+        // Calculate total properties
+        $totalProperties = $properties->count();
 
         // Get bookings for properties owned by this user
         $bookings = DB::table('bookings')
-            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.id')
-            ->join('users as clients', 'bookings.client_id', '=', 'clients.id')
+            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.property_id')
+            ->join('users as clients', 'bookings.client_id', '=', 'clients.user_id')
             ->select(
                 'bookings.*',
                 'addproperties.apartment as property_name',
@@ -1738,109 +1897,76 @@ public function addMoreImages(Request $request)
                 'clients.name as client_name',
                 'clients.email as client_email'
             )
-            ->where('addproperties.email', $request->session()->get('user_email'))
-            ->orderBy('bookings.created_at', 'desc')
+            ->where('addproperties.user_id', $userId)
             ->get();
-
-        // Calculate reports data
-        $totalProperties = $properties->count();
+            
+        // Calculate total bookings
         $totalBookings = $bookings->count();
+        
+        // Calculate active rentals (active bookings)
         $activeRentals = $bookings->where('status', 'active')->count();
         
-        // Calculate total revenue considering daily rates
-        $totalRevenue = 0;
-        foreach ($bookings->where('status', 'completed') as $booking) {
-            if ($booking->rental_type === 'Daily rentals') {
-                // For daily rentals, the price is stored as monthly rate (price * 30)
-                // So we need to convert it back to daily rate for calculation
-                $checkIn = \Carbon\Carbon::parse($booking->move_in_date);
-                // Calculate move_out_date based on move_in_date and duration_months (days)
-                $checkOut = $checkIn->copy()->addDays($booking->duration_months);
-                $days = $checkIn->diffInDays($checkOut);
-                $dailyRate = $booking->property_price / 30; // Convert stored monthly rate back to daily rate
-                $totalRevenue += $dailyRate * $days;
-            } else {
-                // For monthly rentals, use the total_amount as is
-                $totalRevenue += $booking->total_amount;
-            }
-        }
-
-        // Monthly revenue data for chart - considering daily rates
+        // Calculate total revenue from completed bookings
+        $totalRevenue = $bookings->where('status', 'completed')->sum('total_amount');
+        
+        // Calculate monthly revenue for the past 6 months
         $monthlyRevenue = [];
         for ($i = 5; $i >= 0; $i--) {
             $month = now()->subMonths($i);
-            $monthRevenue = 0;
+            $monthStart = $month->startOfMonth();
+            $monthEnd = $month->endOfMonth();
             
-            $monthBookings = $bookings->where('status', 'completed')->filter(function ($booking) use ($month) {
-                return \Carbon\Carbon::parse($booking->created_at)->format('Y-m') === $month->format('Y-m');
-            });
-            
-            foreach ($monthBookings as $booking) {
-                if ($booking->rental_type === 'Daily rentals') {
-                    // For daily rentals, calculate based on actual days
-                    $checkIn = \Carbon\Carbon::parse($booking->move_in_date);
-                    // Calculate move_out_date based on move_in_date and duration_months (days)
-                    $checkOut = $checkIn->copy()->addDays($booking->duration_months);
-                    $days = $checkIn->diffInDays($checkOut);
-                    $dailyRate = $booking->property_price / 30; // Convert stored monthly rate back to daily rate
-                    $monthRevenue += $dailyRate * $days;
-                } else {
-                    // For monthly rentals, use the total_amount as is
-                    $monthRevenue += $booking->total_amount;
-                }
-            }
-            
+            $revenue = $bookings
+                ->where('status', 'completed')
+                ->filter(function ($booking) use ($monthStart, $monthEnd) {
+                    $bookingDate = \Carbon\Carbon::parse($booking->created_at);
+                    return $bookingDate->between($monthStart, $monthEnd);
+                })
+                ->sum('total_amount');
+                
             $monthlyRevenue[] = [
                 'month' => $month->format('M Y'),
-                'revenue' => $monthRevenue
+                'revenue' => $revenue
             ];
         }
-
-        // Property occupancy rates
+        
+        // Calculate occupancy data (simplified)
         $occupancyData = [];
         foreach ($properties as $property) {
-            $propertyBookings = $bookings->where('property_id', $property->id);
-            $totalBookingsCount = $propertyBookings->count();
-            $completedBookingsCount = $propertyBookings->where('status', 'completed')->count();
-            $occupancyRate = $totalBookingsCount > 0 ? round(($completedBookingsCount / $totalBookingsCount) * 100, 2) : 0;
+            $propertyBookings = $bookings->filter(function ($booking) use ($property) {
+                return $booking->property_id == $property->property_id;
+            });
+            
+            $completedBookings = $propertyBookings->where('status', 'completed')->count();
+            $totalPropertyBookings = $propertyBookings->count();
+            
+            $occupancyRate = $totalPropertyBookings > 0 ? round(($completedBookings / $totalPropertyBookings) * 100, 2) : 0;
             
             $occupancyData[] = [
                 'property_name' => $property->apartment,
                 'occupancy_rate' => $occupancyRate
             ];
         }
-
-        // Updated booking status distribution - removed pending, only showing pending verification and other statuses
+        
+        // Calculate status distribution
         $statusDistribution = [
-            'pending_verification' => $bookings->where('status', 'reserved')->where('payment_status', 'pending_verification')->count(),
+            'pending_verification' => $bookings->where('payment_status', 'pending_verification')->count(),
             'reserved' => $bookings->where('status', 'reserved')->where('payment_status', 'paid')->count(),
             'active' => $bookings->where('status', 'active')->count(),
             'completed' => $bookings->where('status', 'completed')->count(),
             'cancelled' => $bookings->where('status', 'cancelled')->count(),
-            'rejected' => $bookings->where('status', 'rejected')->count(),
+            'rejected' => $bookings->where('status', 'rejected')->count()
         ];
-
-        // Top performing properties by revenue - considering daily rates
+        
+        // Calculate top performing properties by revenue
         $topProperties = [];
         foreach ($properties as $property) {
-            $propertyRevenue = 0;
-            $completedBookings = $bookings->where('property_id', $property->id)->where('status', 'completed');
-            
-            foreach ($completedBookings as $booking) {
-                if ($booking->rental_type === 'Daily rentals') {
-                    // For daily rentals, calculate based on actual days
-                    $checkIn = \Carbon\Carbon::parse($booking->move_in_date);
-                    // Calculate move_out_date based on move_in_date and duration_months (days)
-                    $checkOut = $checkIn->copy()->addDays($booking->duration_months);
-                    $days = $checkIn->diffInDays($checkOut);
-                    $dailyRate = $booking->property_price / 30; // Convert stored monthly rate back to daily rate
-                    $propertyRevenue += $dailyRate * $days;
-                } else {
-                    // For monthly rentals, use the total_amount as is
-                    $propertyRevenue += $booking->total_amount;
-                }
-            }
-            
+            $propertyRevenue = $bookings
+                ->filter(function ($booking) use ($property) {
+                    return $booking->property_id == $property->property_id && $booking->status == 'completed';
+                })
+                ->sum('total_amount');
+                
             if ($propertyRevenue > 0) {
                 $topProperties[] = [
                     'property_name' => $property->apartment,
@@ -1849,8 +1975,8 @@ public function addMoreImages(Request $request)
             }
         }
         
-        // Sort by revenue descending and take top 5
-        usort($topProperties, function($a, $b) {
+        // Sort top properties by revenue and take top 5
+        usort($topProperties, function ($a, $b) {
             return $b['revenue'] <=> $a['revenue'];
         });
         
@@ -1865,9 +1991,361 @@ public function addMoreImages(Request $request)
             'activeRentals', 
             'totalRevenue', 
             'monthlyRevenue', 
-            'occupancyData',
-            'statusDistribution',
+            'occupancyData', 
+            'statusDistribution', 
             'topProperties'
         ));
+    }
+
+    /**
+     * Check if owner has GCash details
+     */
+    public function checkGcashDetails(Request $request)
+    {
+        try {
+            $ownerEmail = $request->session()->get('user_email');
+            $userId = $request->session()->get('user_id');
+            
+            if (!$ownerEmail && !$userId) {
+                return response()->json([
+                    'success' => false,
+                    'has_gcash' => false,
+                    'message' => 'User not authenticated'
+                ]);
+            }
+            
+            // Try to find user by email first, then by user_id
+            $owner = null;
+            if ($ownerEmail) {
+                $owner = DB::table('users')->where('email', $ownerEmail)->first();
+            }
+            
+            if (!$owner && $userId) {
+                $owner = DB::table('users')->where('user_id', $userId)->first();
+            }
+            
+            if (!$owner) {
+                return response()->json([
+                    'success' => false,
+                    'has_gcash' => false,
+                    'message' => 'User not found'
+                ]);
+            }
+            
+            // Check GCash details with trimming to handle whitespace
+            $hasGcash = !empty(trim($owner->gcash_account_name ?? '')) && !empty(trim($owner->gcash_account_number ?? ''));
+            
+            return response()->json([
+                'success' => true,
+                'has_gcash' => $hasGcash,
+                'message' => $hasGcash ? 'GCash details are set up' : 'GCash details are missing',
+                'debug' => [
+                    'gcash_account_name' => $owner->gcash_account_name,
+                    'gcash_account_number' => $owner->gcash_account_number,
+                    'name_length' => strlen(trim($owner->gcash_account_name ?? '')),
+                    'number_length' => strlen(trim($owner->gcash_account_number ?? ''))
+                ]
+            ]);
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'has_gcash' => false,
+                'message' => 'An error occurred while checking GCash details: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+
+    
+    /**
+     * Display GCash payment details for the owner
+     */
+    public function gcashPaymentDetails(Request $request)
+    {
+        // Get user ID from session
+        $userId = $request->session()->get('user_id');
+        
+        // Fetch user data from database including GCash details
+        $user = DB::table('users')->where('user_id', $userId)->first();
+        
+        $userData = [
+            'id'    => $request->session()->get('user_id'),
+            'name'  => $request->session()->get('user_name'),
+            'email' => $request->session()->get('user_email'),
+            'role'  => $request->session()->get('user_role'),
+            'avatar' => $user ? $user->avatar : null,
+            'gcash_account_name' => $user ? $user->gcash_account_name : null,
+            'gcash_account_number' => $user ? $user->gcash_account_number : null,
+            'gcash_qr_code' => $user && $user->gcash_qr_code ? asset($user->gcash_qr_code) : null,
+        ];
+        
+        // Get bookings with GCash payments pending verification for this owner's properties
+        $bookings = DB::table('bookings')
+            ->join('addproperties', 'bookings.property_id', '=', 'addproperties.property_id')
+            ->join('users as clients', 'bookings.client_id', '=', 'clients.user_id')
+            ->select(
+                'bookings.*',
+                'addproperties.apartment as property_name',
+                'clients.name as client_name',
+                'clients.email as client_email'
+            )
+            ->where('addproperties.user_id', $userId)
+            ->where('bookings.payment_method', 'gcash')
+            ->where('bookings.payment_status', 'pending_verification')
+            ->orderBy('bookings.created_at', 'desc')
+            ->get();
+        
+        return view('Owner.gcash-payment-details', compact('userData', 'user', 'bookings'));
+    }
+
+    /**
+     * Verify a GCash payment
+     */
+    public function verifyGcashPayment(Request $request, $bookingId)
+    {
+        try {
+            // Log the request for debugging
+            Log::info('Verify GCash Payment Request', [
+                'booking_id' => $bookingId,
+                'user_id' => $request->session()->get('user_id'),
+                'session_data' => $request->session()->all()
+            ]);
+            
+            // Get user ID from session
+            $userId = $request->session()->get('user_id');
+            
+            // Log user ID
+            Log::info('User ID from session', ['user_id' => $userId]);
+            
+            // Get the booking using Eloquent model to ensure events are triggered
+            $booking = Booking::with('property')->find($bookingId);
+            
+            // Log booking data
+            Log::info('Booking data', ['booking' => $booking]);
+            
+            if (!$booking) {
+                Log::info('Booking not found', ['booking_id' => $bookingId]);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Booking not found.'
+                ], 404);
+            }
+            
+            // Log booking property data
+            Log::info('Booking property data', ['property' => $booking->property]);
+            
+            // Check if the booking has a property relationship
+            if (!$booking->property) {
+                Log::info('Property not found for booking', ['booking_id' => $bookingId]);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Property not found for this booking.'
+                ], 404);
+            }
+            
+            // Log property owner data
+            Log::info('Property owner data', [
+                'property_user_id' => $booking->property->user_id,
+                'session_user_id' => $userId
+            ]);
+            
+            // Check if the property belongs to the owner
+            if ($booking->property->user_id != $userId) {
+                Log::info('Permission denied', [
+                    'property_user_id' => $booking->property->user_id,
+                    'session_user_id' => $userId
+                ]);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You do not have permission to verify this payment.'
+                ], 403);
+            }
+            
+            // Log payment data
+            Log::info('Payment data', [
+                'payment_method' => $booking->payment_method,
+                'payment_status' => $booking->payment_status
+            ]);
+            
+            // Check if it's a GCash payment pending verification
+            if ($booking->payment_method !== 'gcash' || $booking->payment_status !== 'pending_verification') {
+                Log::info('Payment cannot be verified', [
+                    'payment_method' => $booking->payment_method,
+                    'payment_status' => $booking->payment_status
+                ]);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This payment cannot be verified.'
+                ], 400);
+            }
+            
+            // Log before updating booking
+            Log::info('Updating booking status', [
+                'booking_id' => $bookingId,
+                'current_payment_status' => $booking->payment_status,
+                'current_status' => $booking->status
+            ]);
+            
+            // Update booking status to paid and reserved using Eloquent to trigger events
+            $booking->payment_status = 'paid';
+            $booking->status = 'reserved';
+            $booking->save();
+            
+            // Log after updating booking
+            Log::info('Booking updated successfully', [
+                'booking_id' => $bookingId,
+                'new_payment_status' => $booking->payment_status,
+                'new_status' => $booking->status
+            ]);
+            
+            // The property status is automatically updated to 'reserved' by the Booking model event listener
+            
+            // Create notification for client
+            $client = DB::table('users')->where('user_id', $booking->client_id)->first();
+            Log::info('Client data for notification', ['client' => $client]);
+            
+            if ($client) {
+                Log::info('Creating notification for client', [
+                    'client_user_id' => $client->user_id,
+                    'booking_id' => $booking->booking_id,
+                    'property_name' => $booking->property->apartment
+                ]);
+                
+                try {
+                    \App\Helpers\NotificationHelper::create(
+                        $client->user_id,
+                        'booking_payment_verified',
+                        'Payment Verified! 🎉',
+                        "Your GCash payment for booking #{$booking->booking_id} has been verified. Your apartment is now reserved!",
+                        [
+                            'booking_id' => $booking->booking_id,
+                            'booking_reference' => $booking->booking_id,
+                            'property_name' => $booking->property->apartment
+                        ]
+                    );
+                    Log::info('Notification created successfully');
+                } catch (\Exception $e) {
+                    Log::error('Error creating notification', [
+                        'error' => $e->getMessage(),
+                        'trace' => $e->getTraceAsString()
+                    ]);
+                }
+            }
+            
+            // Create automatic chat between owner and client when payment is verified
+            if ($client) {
+                // Get owner details
+                $owner = DB::table('users')->where('user_id', $userId)->first();
+                
+                Log::info('Owner data for chat', ['owner' => $owner]);
+                
+                if ($owner) {
+                    // Create a welcome message in the chat
+                    $moveInDate = $booking->move_in_date ? $booking->move_in_date->format('F j, Y') : 'the date you specified';
+                    $message = "Hello {$client->name}! Your payment for booking #{$booking->booking_id} has been verified. " .
+                              "Your apartment reservation is confirmed and you can move in on {$moveInDate}. " .
+                              "If you have any questions or need assistance, feel free to message me here. " .
+                              "Thank you for choosing our property!";
+                    
+                    Log::info('Creating chat message', [
+                        'user_id' => $owner->user_id,
+                        'name' => $client->name,
+                        'property_id' => $booking->property_id
+                    ]);
+                    
+                    try {
+                        // Insert the chat message
+                        DB::table('messages')->insert([
+                            'user_id' => $owner->user_id, // Owner's user ID
+                            'name' => $client->name,  // Client's name
+                            'message' => $message,
+                            'sender_type' => 'owner_reply_to_client',
+                            'is_read' => false,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                            'property_id' => $booking->property_id
+                        ]);
+                        Log::info('Chat message created successfully');
+                    } catch (\Exception $e) {
+                        Log::error('Error creating chat message', [
+                            'error' => $e->getMessage(),
+                            'trace' => $e->getTraceAsString()
+                        ]);
+                    }
+                }
+            }
+            
+            Log::info('Payment verification completed successfully', ['booking_id' => $bookingId]);
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Payment verified successfully! The booking is now reserved and a chat has been created with the client.'
+            ]);
+            
+        } catch (\Exception $e) {
+            // Log the error for debugging
+            Log::error('Error verifying GCash payment: ' . $e->getMessage(), [
+                'booking_id' => $bookingId,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to verify payment. Please try again later.'
+            ]);
+        }
+    }
+
+    /**
+     * Send automatic rental completion message to client
+     */
+    private function sendRentalCompletionMessage($booking)
+    {
+        try {
+            // Get owner information
+            $owner = DB::table('users')->where('user_id', $booking->owner_id)->first();
+            if (!$owner) {
+                return false;
+            }
+            
+            // Get client information
+            $client = DB::table('users')->where('user_id', $booking->client_id)->first();
+            if (!$client) {
+                return false;
+            }
+            
+            // Get property name
+            $propertyName = $booking->property_name ?? ($booking->property->apartment ?? 'the property');
+            
+            // Create the automatic message with plain text
+            $message = "Hello {$client->name},\n\n" .
+                      "We're writing to inform you that your rental for \"{$propertyName}\" has been completed.\n\n" .
+                      "If you'd like to continue renting this property, please check your account for renting requests.\n\n" .
+                      "If you have any questions or need assistance, please don't hesitate to reach out.\n\n" .
+                      "Thank you for choosing our property management service!";
+            
+            // Ensure the messages table exists
+            ChatHelper::ensureTableExists();
+            
+            // Save the automatic message to the client
+            $data = [
+                'user_id' => $owner->user_id, // Owner's user_id
+                'name' => $client->name, // Client's name
+                'message' => $message,
+                'sender_type' => 'owner_reply_to_client',
+                'is_read' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+                'property_id' => $booking->property_id
+            ];
+            
+            return DB::table('messages')->insert($data);
+            
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Error sending rental completion message: ' . $e->getMessage());
+            return false;
+        }
     }
 }

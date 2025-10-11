@@ -46,7 +46,7 @@ class TestInquirySeeder extends Seeder
 
         // Create a test client inquiry
         DB::table('messages')->insert([
-            'email' => 'testowner@example.com', // Owner's email as recipient
+            'user_id' => $ownerId, // Owner's user_id as recipient
             'name' => 'Test Client', // Client's name
             'message' => "New inquiry for property: Beautiful Test Apartment\nLocation: Test Location, City\nFrom: Test Client (testclient@example.com)\nMobile: 987-654-3210\nMessage: I'm very interested in this property. Could you please provide more details about the lease terms?",
             'sender_type' => 'client', // Client inquiry

@@ -43,9 +43,8 @@ class BookingStatusManagerTest extends TestCase
 
         // Create a booking
         $booking = Booking::create([
-            'property_id' => $property->id,
-            'client_id' => $client->id,
-            'booking_id' => 'BK-TEST123',
+            'property_id' => $property->property_id,
+            'client_id' => $client->user_id,
             'move_in_date' => now()->addDays(10),
             'duration_months' => 6,
             'number_of_guests' => 2,
@@ -92,9 +91,8 @@ class BookingStatusManagerTest extends TestCase
 
         // Create a booking with pending status
         $booking = Booking::create([
-            'property_id' => $property->id,
-            'client_id' => $client->id,
-            'booking_id' => 'BK-TEST123',
+            'property_id' => $property->property_id,
+            'client_id' => $client->user_id,
             'move_in_date' => now()->addDays(10),
             'duration_months' => 6,
             'number_of_guests' => 2,
@@ -145,9 +143,8 @@ class BookingStatusManagerTest extends TestCase
 
         // Create a booking with reserved status
         $booking = Booking::create([
-            'property_id' => $property->id,
-            'client_id' => $client->id,
-            'booking_id' => 'BK-TEST123',
+            'property_id' => $property->property_id,
+            'client_id' => $client->user_id,
             'move_in_date' => now()->addDays(10),
             'duration_months' => 6,
             'number_of_guests' => 2,
@@ -198,9 +195,8 @@ class BookingStatusManagerTest extends TestCase
 
         // Create a booking with reserved status
         $booking = Booking::create([
-            'property_id' => $property->id,
-            'client_id' => $client->id,
-            'booking_id' => 'BK-TEST123',
+            'property_id' => $property->property_id,
+            'client_id' => $client->user_id,
             'move_in_date' => now()->addDays(10),
             'duration_months' => 6,
             'number_of_guests' => 2,

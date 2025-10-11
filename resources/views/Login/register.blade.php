@@ -50,7 +50,7 @@
 
             <div>
                 <label for="phoneNumber" class="block text-gray-700 font-medium mb-2">Phone Number</label>
-                <input type="tel" name="phoneNumber" id="phoneNumber" placeholder="0912-345-6789" required
+                <input type="integer" name="phoneNumber" id="phoneNumber" placeholder="0912-345-6789" required
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
             </div>
 
