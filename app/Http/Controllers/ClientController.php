@@ -33,8 +33,11 @@ class ClientController extends Controller
             return redirect()->route('client.findingapartment');
         }
         
-        // Decode images
+        $property->avatar = !empty($ownerUser->avatar) ? asset($ownerUser->avatar) : null;
+
         $property->images = $property->images ? json_decode($property->images, true) : [];
+
+        $property->email = isset($ownerUser->email) ? $ownerUser->email : null;
         
         // Ensure images is always an array
         if (!is_array($property->images)) {
