@@ -64,10 +64,17 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       @forelse($properties as $property)
         <!-- Property Card -->
-        <div class="bg-white shadow rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
+        <div class="bg-white shadow rounded-lg overflow-hidden hover:shadow-lg transition-shadow cursor-pointer property-card" 
+             onclick="window.location.href='{{ route('client.findingapartment', ['location' => $property->location, 'rental_type' => 'ALL RENTAL TYPE']) }}'">
           @if($property->images && count(json_decode($property->images, true)) > 0)
             @php
               $images = json_decode($property->images, true);
+              // Handle escaped slashes in image paths
+              if (is_array($images)) {
+                  $images = array_map(function($img) {
+                      return is_string($img) ? str_replace('\\/', '/', $img) : $img;
+                  }, $images);
+              }
               $firstImage = $images[0];
             @endphp
             <img src="{{ asset($firstImage) }}"
@@ -119,26 +126,27 @@
     </div>
   </section>
 
-  <!-- Cities Section -->
-  <section class="bg-lime-200 py-12">
-    <div class="max-w-6xl mx-auto text-center">
-      <h2 class="text-xl font-bold mb-6">Find your next home in 12 cities</h2>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-gray-800 font-medium">
-        <p>Makati</p>
-        <p>Manila</p>
-        <p>Quezon City</p>
-        <p>Cebu</p>
-        <p>Taguig</p>
-        <p>Pasay</p>
-        <p>Las Piñas</p>
-        <p>Paranaque</p>
-        <p>Mandaluyong</p>
-        <p>Pasig</p>
-        <p>Muntinlupa</p>
-        <p>Davao</p>
-      </div>
+<!-- Barangays Section -->
+<section class="bg-lime-200 py-12">
+  <div class="max-w-6xl mx-auto text-center">
+    <h2 class="text-xl font-bold mb-6">Explore homes in Gingoog City Barangays</h2>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-gray-800 font-medium">
+      <p>Agay-ayan</p>
+      <p>Alagatan</p>
+      <p>Anakan</p>
+      <p>Bagubad</p>
+      <p>Bakidbakid</p>
+      <p>Bal-ason</p>
+      <p>Bantaawan</p>
+      <p>Binakalan</p>
+      <p>Capitulangan</p>
+      <p>Daan-Lungsod</p>
+      <p>Dinawehan</p>
+      <p>Eureka</p>
     </div>
-  </section>
+  </div>
+</section>
+
 
   <!-- Footer -->
   <footer class="bg-gray-900 text-white py-12">

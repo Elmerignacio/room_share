@@ -17,11 +17,11 @@
                 Welcome, Guest
             </h2>
         @endif
-        <p class="text-gray-400 mt-2">Manage your properties and tenants</p>
+        <p class="text-gray-400 mt-2">Manage your properties</p>
     </div>
 
     <!-- Stats Section -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
         <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-cyan-500/30 hover:scale-[1.02]">
             <div class="flex justify-between items-start">
                 <div>
@@ -39,43 +39,7 @@
             </div>
         </div>
 
-        <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-orange-500/30 hover:scale-[1.02]">
-            <div class="flex justify-between items-start">
-                <div>
-                    <h3 class="text-gray-400 text-sm">Active Bookings</h3>
-                    <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-orange-400 to-red-500">{{ $activeBookings }}</p>
-                </div>
-                <div class="p-3 rounded-lg bg-orange-500/10">
-                    <svg class="w-6 h-6 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-4">
-                <span class="text-sm text-orange-300 bg-gray-700/50 px-3 py-1 rounded-full">+{{ $bookingsThisWeek }} this week</span>
-            </div>
-        </div>
-
         <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-green-500/30 hover:scale-[1.02]">
-            <div class="flex justify-between items-start">
-                <div>
-                    <h3 class="text-gray-400 text-sm">Monthly Revenue</h3>
-                    <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-green-400 to-emerald-500">₱{{ number_format($monthlyRevenue, 2) }}</p>
-                </div>
-                <div class="p-3 rounded-lg bg-green-500/10">
-                    <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-4">
-                <span class="text-sm {{ $revenueChange >= 0 ? 'text-green-300' : 'text-red-300' }} bg-gray-700/50 px-3 py-1 rounded-full">
-                    @if($revenueChange >= 0)+@endif{{ $revenueChange }}% from last month
-                </span>
-            </div>
-        </div>
-
-        <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-blue-500/30 hover:scale-[1.02]">
             <div class="flex justify-between items-start">
                 <div>
                     <h3 class="text-gray-400 text-sm">Total Tenants</h3>
@@ -89,6 +53,23 @@
             </div>
             <div class="mt-4">
                 <span class="text-sm text-blue-300 bg-gray-700/50 px-3 py-1 rounded-full">+{{ $tenantsThisMonth }} this month</span>
+            </div>
+        </div>
+        
+        <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-purple-500/30 hover:scale-[1.02]">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 class="text-gray-400 text-sm">Properties Managed</h3>
+                    <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-500">{{ $totalProperties }}</p>
+                </div>
+                <div class="p-3 rounded-lg bg-purple-500/10">
+                    <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="text-sm text-purple-300 bg-gray-700/50 px-3 py-1 rounded-full">All properties active</span>
             </div>
         </div>
     </div>
@@ -106,13 +87,13 @@
                 <span class="text-2xl mb-2">🏘️</span>
                 <span class="text-cyan-300">Manage Properties</span>
             </button>
-            <button class="border border-gray-700 p-4 rounded-lg hover:bg-gray-700/50 transition-all duration-300 hover:border-orange-500/30 flex flex-col items-center">
-                <span class="text-2xl mb-2">📅</span>
-                <span class="text-orange-300">View Bookings</span>
-            </button>
             <button class="border border-gray-700 p-4 rounded-lg hover:bg-gray-700/50 transition-all duration-300 hover:border-green-500/30 flex flex-col items-center">
                 <span class="text-2xl mb-2">👥</span>
-                <span class="text-green-300">Message Tenants</span>
+                <span class="text-green-300">View Tenants</span>
+            </button>
+            <button class="border border-gray-700 p-4 rounded-lg hover:bg-gray-700/50 transition-all duration-300 hover:border-purple-500/30 flex flex-col items-center">
+                <span class="text-2xl mb-2">💬</span>
+                <span class="text-purple-300">Messages</span>
             </button>
         </div>
     </div>
@@ -155,15 +136,21 @@
                             // Handle image path construction
                             $imageUrl = '';
                             if (is_string($firstImage)) {
+                                // Remove any escaped slashes that might be in the database
+                                $firstImage = str_replace('\\/', '/', $firstImage);
+                                
                                 if (str_starts_with($firstImage, 'http')) {
                                     // Already a full URL
                                     $imageUrl = $firstImage;
+                                } else if (str_starts_with($firstImage, 'storage/landlord_properties/')) {
+                                    // Has storage/landlord_properties prefix
+                                    $imageUrl = asset($firstImage);
                                 } else if (str_starts_with($firstImage, 'uploads/')) {
-                                    // Has uploads prefix
+                                    // Has uploads prefix (backward compatibility)
                                     $imageUrl = asset($firstImage);
                                 } else {
-                                    // No uploads prefix, add it
-                                    $imageUrl = asset('uploads/' . $firstImage);
+                                    // No recognized prefix, assume it's in the new location
+                                    $imageUrl = asset('storage/landlord_properties/' . $firstImage);
                                 }
                             } else {
                                 // Handle object format
@@ -174,7 +161,7 @@
                     </div>
                 @else
                     <div class="h-40 flex items-center justify-center text-gray-400 bg-gray-700/30">
-                        <img src="{{ asset('uploads/default-property-image.jpg') }}" class="h-full w-full object-cover" alt="Default Property Image">
+                        <img src="{{ asset('storage/landlord_properties/default-property-image.jpg') }}" class="h-full w-full object-cover" alt="Default Property Image">
                     </div>
                 @endif
                 <div class="p-4">

@@ -165,18 +165,37 @@ document.addEventListener('DOMContentLoaded', () => {
                             if (data.path.startsWith('http')) {
                                 newImageUrl = data.path;
                             }
-                            // If it has 'uploads/' prefix, construct URL correctly
+                            // If it has 'storage/landlord_properties/' prefix, construct URL correctly
+                            else if (data.path.startsWith('storage/landlord_properties/')) {
+                                newImageUrl = baseUrl + data.path;
+                            }
+                            // If it has 'uploads/' prefix, construct URL correctly (for backward compatibility)
                             else if (data.path.startsWith('uploads/')) {
                                 newImageUrl = baseUrl + data.path;
                             }
-                            // If it doesn't have 'uploads/' prefix, add it
+                            // If it doesn't have either prefix, assume it's in the new location
                             else {
-                                newImageUrl = baseUrl + 'uploads/' + data.path;
+                                newImageUrl = baseUrl + 'storage/landlord_properties/' + data.path;
                             }
                         } else {
                             // Handle object format
                             const path = data.path.path || data.path.url || JSON.stringify(data.path);
-                            newImageUrl = path.startsWith('http') ? path : baseUrl + (path.startsWith('uploads/') ? path : 'uploads/' + path);
+                            // If it's already a full URL, use as is
+                            if (path.startsWith('http')) {
+                                newImageUrl = path;
+                            }
+                            // If it has 'storage/landlord_properties/' prefix, construct URL correctly
+                            else if (path.startsWith('storage/landlord_properties/')) {
+                                newImageUrl = baseUrl + path;
+                            }
+                            // If it has 'uploads/' prefix, construct URL correctly (for backward compatibility)
+                            else if (path.startsWith('uploads/')) {
+                                newImageUrl = baseUrl + path;
+                            }
+                            // If it doesn't have either prefix, assume it's in the new location
+                            else {
+                                newImageUrl = baseUrl + 'storage/landlord_properties/' + path;
+                            }
                         }
                         
                         lightboxImg.src = newImageUrl;
@@ -290,18 +309,37 @@ document.addEventListener('DOMContentLoaded', () => {
                                 if (img.startsWith('http')) {
                                     return img;
                                 }
-                                // If it has 'uploads/' prefix, construct URL correctly
+                                // If it has 'storage/landlord_properties/' prefix, construct URL correctly
+                                else if (img.startsWith('storage/landlord_properties/')) {
+                                    return baseUrl + img;
+                                }
+                                // If it has 'uploads/' prefix, construct URL correctly (for backward compatibility)
                                 else if (img.startsWith('uploads/')) {
                                     return baseUrl + img;
                                 }
-                                // If it doesn't have 'uploads/' prefix, add it
+                                // If it doesn't have either prefix, assume it's in the new location
                                 else {
-                                    return baseUrl + 'uploads/' + img;
+                                    return baseUrl + 'storage/landlord_properties/' + img;
                                 }
                             } else {
                                 // Handle object format
                                 const path = img.path || img.url || JSON.stringify(img);
-                                return path.startsWith('http') ? path : baseUrl + (path.startsWith('uploads/') ? path : 'uploads/' + path);
+                                // If it's already a full URL, use as is
+                                if (path.startsWith('http')) {
+                                    return path;
+                                }
+                                // If it has 'storage/landlord_properties/' prefix, construct URL correctly
+                                else if (path.startsWith('storage/landlord_properties/')) {
+                                    return baseUrl + path;
+                                }
+                                // If it has 'uploads/' prefix, construct URL correctly (for backward compatibility)
+                                else if (path.startsWith('uploads/')) {
+                                    return baseUrl + path;
+                                }
+                                // If it doesn't have either prefix, assume it's in the new location
+                                else {
+                                    return baseUrl + 'storage/landlord_properties/' + path;
+                                }
                             }
                         });
                         
@@ -860,18 +898,37 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (img.startsWith('http')) {
                         return img;
                     }
-                    // If it has 'uploads/' prefix, construct URL correctly
+                    // If it has 'storage/landlord_properties/' prefix, construct URL correctly
+                    else if (img.startsWith('storage/landlord_properties/')) {
+                        return baseUrl + img;
+                    }
+                    // If it has 'uploads/' prefix, construct URL correctly (for backward compatibility)
                     else if (img.startsWith('uploads/')) {
                         return baseUrl + img;
                     }
-                    // If it doesn't have 'uploads/' prefix, add it
+                    // If it doesn't have either prefix, assume it's in the new location
                     else {
-                        return baseUrl + 'uploads/' + img;
+                        return baseUrl + 'storage/landlord_properties/' + img;
                     }
                 } else {
                     // Handle object format
                     const path = img.path || img.url || JSON.stringify(img);
-                    return path.startsWith('http') ? path : baseUrl + (path.startsWith('uploads/') ? path : 'uploads/' + path);
+                    // If it's already a full URL, use as is
+                    if (path.startsWith('http')) {
+                        return path;
+                    }
+                    // If it has 'storage/landlord_properties/' prefix, construct URL correctly
+                    else if (path.startsWith('storage/landlord_properties/')) {
+                        return baseUrl + path;
+                    }
+                    // If it has 'uploads/' prefix, construct URL correctly (for backward compatibility)
+                    else if (path.startsWith('uploads/')) {
+                        return baseUrl + path;
+                    }
+                    // If it doesn't have either prefix, assume it's in the new location
+                    else {
+                        return baseUrl + 'storage/landlord_properties/' + path;
+                    }
                 }
             });
             

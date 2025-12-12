@@ -269,9 +269,63 @@
       
       // Function to add message to chat
       function addMessageToChat(messageData) {
+        // Create message element
         const messageElement = document.createElement('div');
-        messageElement.className = 'flex justify-end';
-        messageElement.innerHTML = '<div class="max-w-xs lg:max-w-md"><div class="bg-gradient-to-r from-cyan-600 to-blue-600 text-white p-3 rounded-2xl rounded-br-md shadow-lg"><p class="text-sm whitespace-pre-line">' + messageData.message + '</p></div><div class="text-xs text-gray-500 mt-1 text-right">You ' + (messageData.is_client_inquiry ? '(Reply to Client)' : '') + ' • ' + messageData.created_at + '</div></div>';
+        
+        // Determine message type and styling
+        if (messageData.sender_type === 'client') {
+          // Client message (left aligned)
+          messageElement.className = 'flex justify-start';
+          messageElement.innerHTML = `
+            <div class="max-w-xs lg:max-w-md">
+              <div class="bg-gray-700/50 backdrop-blur-sm p-3 rounded-2xl rounded-bl-md border border-gray-600 shadow-lg">
+                <p class="text-sm text-gray-200 whitespace-pre-line">${messageData.message}</p>
+              </div>
+              <div class="text-xs text-gray-500 mt-1">
+                ${messageData.name || 'Client'} • ${messageData.created_at}
+              </div>
+            </div>
+          `;
+        } else if (messageData.sender_type === 'owner_reply_to_client') {
+          // Owner reply to client (right aligned)
+          messageElement.className = 'flex justify-end';
+          messageElement.innerHTML = `
+            <div class="max-w-xs lg:max-w-md">
+              <div class="bg-gradient-to-r from-cyan-600 to-blue-600 text-white p-3 rounded-2xl rounded-br-md shadow-lg">
+                <p class="text-sm whitespace-pre-line">${messageData.message}</p>
+              </div>
+              <div class="text-xs text-gray-500 mt-1 text-right">
+                You (Reply to Client) • ${messageData.created_at}
+              </div>
+            </div>
+          `;
+        } else if (messageData.sender_type === 'owner') {
+          // Direct owner message (right aligned)
+          messageElement.className = 'flex justify-end';
+          messageElement.innerHTML = `
+            <div class="max-w-xs lg:max-w-md">
+              <div class="bg-gradient-to-r from-cyan-600 to-blue-600 text-white p-3 rounded-2xl rounded-br-md shadow-lg">
+                <p class="text-sm whitespace-pre-line">${messageData.message}</p>
+              </div>
+              <div class="text-xs text-gray-500 mt-1 text-right">
+                You • ${messageData.created_at}
+              </div>
+            </div>
+          `;
+        } else {
+          // Admin message (left aligned)
+          messageElement.className = 'flex justify-start';
+          messageElement.innerHTML = `
+            <div class="max-w-xs lg:max-w-md">
+              <div class="bg-gray-700/50 backdrop-blur-sm p-3 rounded-2xl rounded-bl-md border border-gray-600 shadow-lg">
+                <p class="text-sm text-gray-200 whitespace-pre-line">${messageData.message}</p>
+              </div>
+              <div class="text-xs text-gray-500 mt-1">
+                Admin • ${messageData.created_at}
+              </div>
+            </div>
+          `;
+        }
         
         messagesContainer.appendChild(messageElement);
       }

@@ -56,4 +56,10 @@ class addproperties extends Model
     {
         return $this->belongsTo(users::class, 'user_id', 'user_id');
     }
+    
+    // Define relationship with applications
+    public function applications()
+    {
+        return $this->hasMany(Application::class, 'property_id', 'property_id');
+    }
 }

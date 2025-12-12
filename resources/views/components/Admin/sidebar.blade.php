@@ -1,14 +1,6 @@
 <aside id="sidebar" class="w-64 bg-gray-900 text-gray-300 shadow-2xl border-r border-gray-800 hidden md:block transition-all duration-300 ease-in-out">
-    <div class="p-5 flex items-center justify-between border-b border-gray-800">
-        <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-lg flex items-center justify-center text-white font-bold shadow-lg">
-                🏠
-            </div>
-            <span id="logoText" class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500 tracking-tight">ROOM SHARE</span>
-        </div>
-        <button id="toggleSidebar" class="text-gray-400 hover:text-white transition-colors">
-            <span class="material-icons">chevron_left</span>
-        </button>
+    <div class="p-5 flex items-center justify-center border-b border-gray-800">
+        <img src="/logo/logo2.png" alt="Logo" class="w-30 h-30 ounded-lg shadow-lg">
     </div>
 
     <nav class="mt-6 space-y-1 px-3">
@@ -22,18 +14,57 @@
 
         <!-- Apartments -->
         <a href="/admin/apartment"
-           class="flex items-center px-4 py-3 rounded-xl transition-all duration-300 group
+           class="flex items-center px-4 py-3 rounded-xl transition-all duration-300 group relative
            {{ request()->is('admin/apartment') ? 'bg-gradient-to-r from-cyan-600/30 to-blue-600/30 text-cyan-300 border-l-4 border-cyan-500' : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200' }}">
             <span class="material-icons text-xl {{ request()->is('admin/apartment') ? 'text-cyan-400' : 'text-gray-500 group-hover:text-cyan-400' }} transition-colors duration-200">apartment</span>
             <span id="apartmentsText" class="ml-4 font-medium">Apartments</span>
+            
+            @if(isset($adminPendingPropertyCount) && $adminPendingPropertyCount > 0)
+                <span class="ml-auto bg-red-500 text-white text-xs rounded-full px-2 py-1 font-semibold animate-pulse">
+                    {{ $adminPendingPropertyCount > 99 ? '99+' : $adminPendingPropertyCount }}
+                </span>
+            @endif
         </a>
 
-        <!-- Bookings -->
-        <a href="/admin/bookings"
+        <!-- Applications -->
+        <a href="/admin/application"
            class="flex items-center px-4 py-3 rounded-xl transition-all duration-300 group relative
-           {{ request()->is('admin/bookings') ? 'bg-gradient-to-r from-cyan-600/30 to-blue-600/30 text-cyan-300 border-l-4 border-cyan-500' : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200' }}">
-            <span class="material-icons text-xl {{ request()->is('admin/bookings') ? 'text-cyan-400' : 'text-gray-500 group-hover:text-cyan-400' }} transition-colors duration-200">book_online</span>
-            <span id="bookingsText" class="ml-4 font-medium">Bookings</span>
+           {{ request()->is('admin/application') ? 'bg-gradient-to-r from-cyan-600/30 to-blue-600/30 text-cyan-300 border-l-4 border-cyan-500' : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200' }}">
+            <span class="material-icons text-xl {{ request()->is('admin/application') ? 'text-cyan-400' : 'text-gray-500 group-hover:text-cyan-400' }} transition-colors duration-200">book_online</span>
+            <span id="applicationsText" class="ml-4 font-medium">Applications</span>
+            
+            @if(isset($adminPendingApplicationCount) && $adminPendingApplicationCount > 0)
+                <span class="ml-auto bg-red-500 text-white text-xs rounded-full px-2 py-1 font-semibold animate-pulse">
+                    {{ $adminPendingApplicationCount > 99 ? '99+' : $adminPendingApplicationCount }}
+                </span>
+            @endif
+        </a>
+
+        <!-- Request Visit -->
+        <a href="/admin/requestvisit"
+           class="flex items-center px-4 py-3 rounded-xl transition-all duration-300 group relative
+           {{ request()->is('admin/requestvisit') ? 'bg-gradient-to-r from-cyan-600/30 to-blue-600/30 text-cyan-300 border-l-4 border-cyan-500' : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200' }}">
+            <span class="material-icons text-xl {{ request()->is('admin/requestvisit') ? 'text-cyan-400' : 'text-gray-500 group-hover:text-cyan-400' }} transition-colors duration-200">person_search</span>
+            <span id="requestVisitText" class="ml-4 font-medium">Request Visit</span>
+            
+            @if(isset($adminPendingVisitRequestCount) && $adminPendingVisitRequestCount > 0)
+                <span class="ml-auto bg-red-500 text-white text-xs rounded-full px-2 py-1 font-semibold animate-pulse">
+                    {{ $adminPendingVisitRequestCount > 99 ? '99+' : $adminPendingVisitRequestCount }}
+                </span>
+            @endif
+        </a>
+
+        <!-- GCash Payment -->
+        <a href="/admin/payment"
+           class="flex items-center px-4 py-3 rounded-xl transition-all duration-300 group
+           {{ request()->is('admin/payment') ? 'bg-gradient-to-r from-cyan-600/30 to-blue-600/30 text-cyan-300 border-l-4 border-cyan-500' : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200' }}">
+            <span class="material-icons text-xl {{ request()->is('admin/payment') ? 'text-cyan-400' : 'text-gray-500 group-hover:text-cyan-400' }} transition-colors duration-200">payments</span>
+            <span id="paymentText" class="ml-4 font-medium">Gcash Payment</span>
+            @if(isset($adminPendingPaymentCount) && $adminPendingPaymentCount > 0)
+                <span class="ml-auto bg-red-500 text-white text-xs rounded-full px-2 py-1 font-semibold animate-pulse">
+                    {{ $adminPendingPaymentCount > 99 ? '99+' : $adminPendingPaymentCount }}
+                </span>
+            @endif
         </a>
 
         <!-- Rentals -->
@@ -44,14 +75,13 @@
             <span id="rentalsText" class="ml-4 font-medium">Rentals</span>
         </a>
 
-        <!-- Messages/Chat -->
+        <!-- Messages -->
         <a href="{{ route('admin.chat') }}"
            class="flex items-center px-4 py-3 rounded-xl transition-all duration-300 group relative
            {{ request()->is('admin/chat') ? 'bg-gradient-to-r from-cyan-600/30 to-blue-600/30 text-cyan-300 border-l-4 border-cyan-500' : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200' }}">
             <span class="material-icons text-xl {{ request()->is('admin/chat') ? 'text-cyan-400' : 'text-gray-500 group-hover:text-cyan-400' }} transition-colors duration-200">message</span>
             <span id="messagesText" class="ml-4 font-medium">Messages</span>
             
-            <!-- Dynamic Notification badge -->
             @if(isset($adminUnreadCount) && $adminUnreadCount > 0)
                 <span class="ml-auto bg-red-500 text-white text-xs rounded-full px-2 py-1 font-semibold animate-pulse">
                     {{ $adminUnreadCount > 99 ? '99+' : $adminUnreadCount }}
@@ -75,12 +105,17 @@
             <span id="reportsText" class="ml-4 font-medium">Reports</span>
         </a>
 
-             <!-- Users -->
+        <!-- Users -->
         <a href="{{ route('admin.users') }}"
            class="flex items-center px-4 py-3 rounded-xl transition-all duration-300 group
            {{ request()->is('admin/users') ? 'bg-gradient-to-r from-cyan-600/30 to-blue-600/30 text-cyan-300 border-l-4 border-cyan-500' : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200' }}">
             <span class="material-icons text-xl {{ request()->is('admin/users') ? 'text-cyan-400' : 'text-gray-500 group-hover:text-cyan-400' }} transition-colors duration-200">people</span>
             <span id="usersText" class="ml-4 font-medium">Users</span>
+            @if(isset($adminPendingUserCount) && $adminPendingUserCount > 0)
+                <span class="ml-auto bg-red-500 text-white text-xs rounded-full px-2 py-1 font-semibold animate-pulse">
+                    {{ $adminPendingUserCount > 99 ? '99+' : $adminPendingUserCount }}
+                </span>
+            @endif
         </a>
 
         <!-- Logout -->
@@ -97,16 +132,12 @@
 
 <script>
 (function() {
-    // Apply sidebar state immediately on load to prevent flicker
     const isSidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
-    
-    // Apply the state before the page fully renders
     if (isSidebarCollapsed) {
         const sidebar = document.getElementById('sidebar');
         const logoText = document.getElementById('logoText');
         const menuTexts = document.querySelectorAll('[id$="Text"]');
         const toggleBtn = document.getElementById('toggleSidebar');
-        
         if (sidebar && logoText && menuTexts.length > 0 && toggleBtn) {
             sidebar.classList.remove('w-64');
             sidebar.classList.add('w-20');
@@ -123,15 +154,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const logoText = document.getElementById('logoText');
     const menuTexts = document.querySelectorAll('[id$="Text"]');
     
-    // Check if sidebar state is saved in localStorage
-    const isSidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
-    
-    // No need to apply state again here since it's done above
-    
     toggleBtn.addEventListener('click', function(e) {
-        e.preventDefault(); // Prevent default behavior
-        e.stopPropagation(); // Stop event propagation
-        
+        e.preventDefault();
+        e.stopPropagation();
         if (sidebar.classList.contains('w-64')) {
             collapseSidebar();
             localStorage.setItem('sidebarCollapsed', 'true');

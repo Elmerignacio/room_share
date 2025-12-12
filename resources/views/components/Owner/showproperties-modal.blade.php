@@ -148,7 +148,7 @@
             <div class="flex items-center gap-4 p-5 bg-gradient-to-r from-gray-800/50 to-gray-800/30 rounded-2xl border border-cyan-500/20 hover:border-cyan-400/40 hover:shadow-[0_0_15px_3px_rgba(56,189,248,0.2)] transition-all duration-300 backdrop-blur-sm">
               <div class="w-12 h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-[0_0_10px_2px_rgba(234,179,8,0.3)]">
                 <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5m5 5l-5-5m5 5v-4m0 4h-4"></path>
                 </svg>
               </div>
               <div>
@@ -334,6 +334,20 @@
     currentImages = images || [];
     currentImageIdx = 0;
     
+    // Ensure we have a proper array of images
+    if (!Array.isArray(currentImages)) {
+      if (typeof currentImages === 'string') {
+        try {
+          currentImages = JSON.parse(currentImages);
+        } catch (e) {
+          console.error('Error parsing images JSON:', e);
+          currentImages = [];
+        }
+      } else {
+        currentImages = [];
+      }
+    }
+    
     if (currentImages.length === 0) {
       // Show no images placeholder
       modalMainImageContainer.classList.add('hidden');
@@ -386,18 +400,43 @@
       if (imagePath.startsWith('http')) {
         // Already a full URL
         imageUrl = imagePath;
-      } else if (imagePath.startsWith('uploads/')) {
-        // Has uploads prefix, use as is with asset path
+      } else if (imagePath.startsWith('storage/landlord_properties/')) {
+        // Has storage/landlord_properties prefix, use as is with asset path
         imageUrl = assetPath + imagePath;
+      } else if (imagePath.startsWith('uploads/')) {
+        // Has uploads prefix (backward compatibility), use as is with asset path
+        imageUrl = assetPath + imagePath;
+      } else if (imagePath !== '') {
+        // No recognized prefix, assume it's in the new location
+        imageUrl = assetPath + 'storage/landlord_properties/' + imagePath;
       } else {
-        // No uploads prefix, add it
-        imageUrl = assetPath + 'uploads/' + imagePath;
+        // Empty path, use placeholder
+        imageUrl = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMTUwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkltYWdlIE5vdCBGb3VuZDwvdGV4dD48L3N2Zz4=";
+      }
+    } else if (imagePath && typeof imagePath === 'object') {
+      // Handle object format
+      const path = imagePath.path || imagePath.url || '';
+      if (path.startsWith('http')) {
+        // Already a full URL
+        imageUrl = path;
+      } else if (path.startsWith('storage/landlord_properties/')) {
+        // Has storage/landlord_properties prefix, use as is with asset path
+        imageUrl = assetPath + path;
+      } else if (path.startsWith('uploads/')) {
+        // Has uploads prefix (backward compatibility), use as is with asset path
+        imageUrl = assetPath + path;
+      } else if (path !== '') {
+        // No recognized prefix, assume it's in the new location
+        imageUrl = assetPath + 'storage/landlord_properties/' + path;
+      } else {
+        // Empty path, use placeholder
+        imageUrl = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMTUwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkltYWdlIE5vdCBGb3VuZDwvdGV4dD48L3N2Zz4=";
       }
     } else {
-      // Handle object format
-      imageUrl = imagePath.url || imagePath.path || JSON.stringify(imagePath);
+      // Handle any other case
+      imageUrl = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMTUwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkltYWdlIE5vdCBGb3VuZDwvdGV4dD48L3N2Zz4=";
     }
-      
+          
     console.log("Asset path:", assetPath);
     console.log("Image path:", imagePath);
     console.log("Generated URL:", imageUrl);
@@ -406,7 +445,7 @@
     // Update thumbnail selection
     updateThumbnailSelection();
   }
-  
+    
   // Create thumbnail strip
   function createThumbnails() {
     const thumbnailContainer = thumbnailStrip.querySelector('.flex');
@@ -423,16 +462,41 @@
         if (image.startsWith('http')) {
           // Already a full URL
           imageUrl = image;
-        } else if (image.startsWith('uploads/')) {
-          // Has uploads prefix, use as is with asset path
+        } else if (image.startsWith('storage/landlord_properties/')) {
+          // Has storage/landlord_properties prefix, use as is with asset path
           imageUrl = assetPath + image;
+        } else if (image.startsWith('uploads/')) {
+          // Has uploads prefix (backward compatibility), use as is with asset path
+          imageUrl = assetPath + image;
+        } else if (image !== '') {
+          // No recognized prefix, assume it's in the new location
+          imageUrl = assetPath + 'storage/landlord_properties/' + image;
         } else {
-          // No uploads prefix, add it
-          imageUrl = assetPath + 'uploads/' + image;
+          // Empty path, use placeholder
+          imageUrl = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMTUwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkltYWdlIE5vdCBGb3VuZDwvdGV4dD48L3N2Zz4=";
+        }
+      } else if (image && typeof image === 'object') {
+        // Handle object format
+        const path = image.path || image.url || '';
+        if (path.startsWith('http')) {
+          // Already a full URL
+          imageUrl = path;
+        } else if (path.startsWith('storage/landlord_properties/')) {
+          // Has storage/landlord_properties prefix, use as is with asset path
+          imageUrl = assetPath + path;
+        } else if (path.startsWith('uploads/')) {
+          // Has uploads prefix (backward compatibility), use as is with asset path
+          imageUrl = assetPath + path;
+        } else if (path !== '') {
+          // No recognized prefix, assume it's in the new location
+          imageUrl = assetPath + 'storage/landlord_properties/' + path;
+        } else {
+          // Empty path, use placeholder
+          imageUrl = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMTUwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkltYWdlIE5vdCBGb3VuZDwvdGV4dD48L3N2Zz4=";
         }
       } else {
-        // Handle object format
-        imageUrl = image.url || image.path || JSON.stringify(image);
+        // Handle any other case
+        imageUrl = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMTUwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkltYWdlIE5vdCBGb3VuZDwvdGV4dD48L3N2Zz4=";
       }
         
       console.log("Thumbnail - Asset path:", assetPath);
@@ -453,7 +517,7 @@
       thumbnailContainer.appendChild(thumbnail);
     });
   }
-  
+    
   // Update thumbnail selection
   function updateThumbnailSelection() {
     const thumbnails = thumbnailStrip.querySelectorAll('.thumbnail');
@@ -543,6 +607,20 @@
       } catch (e) {
         console.error('Error parsing images:', e);
         images = [];
+      }
+      
+      // Ensure we have a proper array of images
+      if (!Array.isArray(images)) {
+        if (typeof images === 'string') {
+          try {
+            images = JSON.parse(images);
+          } catch (e) {
+            console.error('Error parsing images JSON:', e);
+            images = [];
+          }
+        } else {
+          images = [];
+        }
       }
       
       console.log("Final images array:", images);

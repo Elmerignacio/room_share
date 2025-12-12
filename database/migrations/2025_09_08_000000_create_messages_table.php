@@ -19,6 +19,8 @@ return new class extends Migration
             $table->string('sender_type'); 
             $table->unsignedBigInteger('property_id')->nullable();
             $table->boolean('is_read')->default(false);
+            $table->string('email')->nullable();
+            $table->string('contact_number')->nullable();
             $table->timestamps();
             
                $table->foreign('user_id')->references('user_id')->on('users')->onDelete('cascade');

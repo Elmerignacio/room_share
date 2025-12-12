@@ -160,7 +160,7 @@
             <div class="flex items-center gap-4 p-5 bg-gradient-to-r from-gray-800/50 to-gray-800/30 rounded-2xl border border-cyan-500/20 hover:border-cyan-400/40 hover:shadow-[0_0_15px_3px_rgba(56,189,248,0.2)] transition-all duration-300 backdrop-blur-sm">
               <div class="w-12 h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-[0_0_10px_2px_rgba(234,179,8,0.3)]">
                 <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5m5 5l-5-5m5 5v-4m0 4h-4"></path>
                 </svg>
               </div>
               <div>
@@ -270,22 +270,6 @@
 
 <x-successmodalforall/>
 
-<div id="confirmModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50">
-  <div class="bg-gradient-to-br from-gray-800 to-gray-900 w-full max-w-md p-7 rounded-2xl shadow-2xl text-center border border-cyan-500/30 backdrop-blur-lg">
-    <h2 class="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent mb-5">Are you sure you want to continue?</h2>
-    <div class="flex justify-center gap-4 mt-7">
-      <button id="confirmBtn"
-              class="px-6 py-3 bg-gradient-to-r from-cyan-600 to-blue-700 hover:from-cyan-500 hover:to-blue-600 text-white font-bold rounded-xl transition-all duration-300 hover:scale-105 border border-cyan-500/50 hover:shadow-[0_0_15px_3px_rgba(56,189,248,0.4)]">
-        Yes
-      </button>
-      <button id="cancelBtn"
-              class="px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-800 hover:from-gray-600 hover:to-gray-700 text-gray-200 font-bold rounded-xl transition-all duration-300 hover:scale-105 border border-gray-600 hover:border-cyan-400/40 hover:shadow-[0_0_15px_3px_rgba(56,189,248,0.2)]">
-        Cancel
-      </button>
-    </div>
-  </div>
-</div>
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     try {
@@ -306,14 +290,10 @@ document.addEventListener('DOMContentLoaded', function () {
         
         const approveBtn = document.getElementById('approveBtn');
 
-        const confirmModal = document.getElementById('confirmModal');
-        const confirmBtn = document.getElementById('confirmBtn');
-        const cancelBtn = document.getElementById('cancelBtn');
-
         let currentImages = [];
         let currentImageIdx = 0;
 
-        if (!modal || !modalImage || !approveBtn || !confirmModal || !confirmBtn || !cancelBtn) {
+        if (!modal || !modalImage || !approveBtn) {
             console.log('Modal elements check: Some elements not found, modal functionality may be limited');
             return;
         }
@@ -576,20 +556,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 const currentStatus = document.getElementById('editModalStatus').textContent;
                 let newStatus = currentStatus === 'available' ? 'Pending' : 'available';
 
-                confirmModal.classList.remove('hidden');
-                const confirmTitle = confirmModal.querySelector('h2');
-                if (confirmTitle) {
-                    confirmTitle.innerText = newStatus === 'available'
-                        ? 'Are you sure you want to approve this property?'
-                        : 'Are you sure you want to revoke approval?';
-                }
-
-                confirmBtn.onclick = function () {
+                // Use alert instead of modal for confirmation
+                const confirmTitle = newStatus === 'available'
+                    ? 'Are you sure you want to approve this property?'
+                    : 'Are you sure you want to revoke approval?';
+                
+                if (confirm(confirmTitle)) {
                     try {
                         let id = document.getElementById('editModalId').value;
 
                         if (!id) {
                             console.error('No property ID found');
+                            alert('Error: No property ID found');
                             return;
                         }
 
@@ -597,12 +575,14 @@ document.addEventListener('DOMContentLoaded', function () {
                         const csrfTokenMeta = document.querySelector('meta[name="csrf-token"]');
                         if (!csrfTokenMeta) {
                             console.error('CSRF token meta tag not found');
+                            alert('Error: CSRF token not found');
                             return;
                         }
                         
                         const csrfToken = csrfTokenMeta.content;
                         if (!csrfToken) {
                             console.error('CSRF token is empty');
+                            alert('Error: CSRF token is empty');
                             return;
                         }
                         
@@ -624,7 +604,6 @@ document.addEventListener('DOMContentLoaded', function () {
                             return res.json();
                         })
                         .then(data => {
-                            confirmModal.classList.add('hidden');
                             if (data.success) {
                                 document.getElementById('editModalStatus').textContent = newStatus;
 
@@ -659,77 +638,29 @@ document.addEventListener('DOMContentLoaded', function () {
                                     statusElement.classList.add("bg-gradient-to-r", "from-gray-600/80", "to-gray-800/80", "text-white");
                                 }
 
-                                // Show success modal if it exists
-                                const successModal = document.getElementById('successModal');
-                                const successTitle = document.getElementById('successTitle');
-                                const successMessage = document.getElementById('successMessage');
-                                
-                                if (successModal && successTitle && successMessage) {
-                                    successModal.classList.remove('hidden');
-                                    successTitle.innerText = newStatus === 'available'
-                                        ? "Property Approved"
-                                        : "Approval Revoked";
-                                    successMessage.innerText = newStatus === 'available'
-                                        ? "The property is now marked as Available."
-                                        : "The property's approval has been revoked.";
-                                } else {
-                                    // Fallback notification
-                                    console.log('Property status updated successfully:', newStatus);
-                                }
-                                
-                                // Remove the automatic refresh - let user manually close the modal
-                                // setTimeout(() => {
-                                //     modal.classList.add('hidden');
-                                //     location.reload();
-                                // }, 2000);
+                                // Show success alert instead of modal
+                                const successMessage = newStatus === 'available'
+                                    ? "Property Approved: The property is now marked as Available."
+                                    : "Approval Revoked: The property's approval has been revoked.";
+                            
+                                alert(successMessage);
                             } else {
                                 console.error('Server error:', data.message || 'Unknown error');
-                                // Show error in success modal instead of alert
-                                const successModal = document.getElementById('successModal');
-                                const successTitle = document.getElementById('successTitle');
-                                const successMessage = document.getElementById('successMessage');
-                                
-                                if (successModal && successTitle && successMessage) {
-                                    successModal.classList.remove('hidden');
-                                    successTitle.innerText = "Error";
-                                    successMessage.innerText = data.message || 'Something went wrong! Please try again.';
-                                } else {
-                                    console.log('Error: Something went wrong! Please try again.');
-                                }
+                                alert('Error: ' + (data.message || 'Something went wrong! Please try again.'));
                             }
                         })
                         .catch(error => {
                             console.error('Fetch error:', error);
-                            confirmModal.classList.add('hidden');
-                            
-                            // Show error in success modal instead of alert
-                            const successModal = document.getElementById('successModal');
-                            const successTitle = document.getElementById('successTitle');
-                            const successMessage = document.getElementById('successMessage');
-                            
-                            if (successModal && successTitle && successMessage) {
-                                successModal.classList.remove('hidden');
-                                successTitle.innerText = "Connection Error";
-                                successMessage.innerText = 'Network error occurred. Please check your connection and try again.';
-                            } else {
-                                console.log('Network error occurred. Please check your connection and try again.');
-                            }
+                            alert('Network error occurred. Please check your connection and try again.');
                         });
                     } catch (error) {
                         console.error('Error in confirm button handler:', error);
-                        confirmModal.classList.add('hidden');
+                        alert('An error occurred. Please try again.');
                     }
-                };
+                }
             } catch (error) {
                 console.error('Error in approve button handler:', error);
-            }
-        });
-
-        cancelBtn.addEventListener('click', function () {
-            try {
-                confirmModal.classList.add('hidden');
-            } catch (error) {
-                console.error('Error in cancel button handler:', error);
+                alert('An error occurred. Please try again.');
             }
         });
 

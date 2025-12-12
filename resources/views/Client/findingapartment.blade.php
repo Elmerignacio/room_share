@@ -1,6 +1,5 @@
 <x-layout />
 
-
 <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
@@ -106,9 +105,18 @@
         <div class="bg-white rounded-lg shadow border p-2 property-card cursor-pointer" 
              data-latitude="{{ $property->latitude }}" 
              data-longitude="{{ $property->longitude }}"
-             data-property-id="{{ $property->property_id }}">
+             data-property-id="{{ $property->property_id }}"
+             data-location="{{ $property->location }}"
+             data-rental-type="{{ $property->rental_type }}"
+             data-property-url="{{ route('client.booking', ['property_id' => $property->property_id]) }}">
           @php
             $images = json_decode($property->images, true);
+            // Handle escaped slashes in image paths
+            if (is_array($images)) {
+                $images = array_map(function($img) {
+                    return is_string($img) ? str_replace('\\/', '/', $img) : $img;
+                }, $images);
+            }
             $imageUrl = $images && is_array($images) && isset($images[0]) 
                 ? asset($images[0]) 
                 : 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjI1MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjI1MCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjIwMCIgeT0iMTI1IiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg==';
@@ -243,24 +251,14 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
   
-  // Handle property card clicks to show location on map and navigate to booking
+  // Handle property card clicks to navigate to booking page
   document.querySelectorAll('.property-card').forEach(card => {
     // Add click event to navigate to booking page
     card.addEventListener('click', function() {
-      const propertyId = this.dataset.propertyId;
-      
-      // Get current URL parameters to preserve filters and sorting
-      const urlParams = new URLSearchParams(window.location.search);
-      let bookingUrl = '{{ route("client.booking") }}?property_id=' + propertyId;
-      
-      // Preserve all current parameters except property_id
-      for (const [key, value] of urlParams) {
-        if (key !== 'property_id') {
-          bookingUrl += '&' + encodeURIComponent(key) + '=' + encodeURIComponent(value);
-        }
+      const propertyUrl = this.dataset.propertyUrl;
+      if (propertyUrl) {
+        window.location.href = propertyUrl;
       }
-      
-      window.location.href = bookingUrl;
     });
     
     // Add hover event to show location on map

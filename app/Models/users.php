@@ -32,4 +32,10 @@ class users extends Model
     {
         return $this->hasMany(Booking::class, 'owner_id', 'user_id');
     }
+    
+    // Define relationship with applications
+    public function applications()
+    {
+        return $this->hasMany(Application::class, 'user_id', 'user_id');
+    }
 }

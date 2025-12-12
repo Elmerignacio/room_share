@@ -152,46 +152,62 @@
       reader.readAsDataURL(file);
     }
   });
-  
+
   // Handle form submission
   document.getElementById('editProfileForm').addEventListener('submit', function(e) {
     e.preventDefault();
+
+    // Create FormData object to handle file uploads
+    const formData = new FormData();
     
-    // Get form data
-    const formData = {
-      firstName: document.getElementById('editFirstName').value,
-      lastName: document.getElementById('editLastName').value,
-      email: document.getElementById('editEmail').value,
-      phone: document.getElementById('editPhone').value,
-      notifications: document.getElementById('editNotifications').checked,
-      offers: document.getElementById('editOffers').checked,
-      newsletter: document.getElementById('editNewsletter').checked
-    };
+    // Add form fields to FormData
+    formData.append('firstName', document.getElementById('editFirstName').value);
+    formData.append('lastName', document.getElementById('editLastName').value);
+    formData.append('email', document.getElementById('editEmail').value);
+    formData.append('phone', document.getElementById('editPhone').value);
+    formData.append('notifications', document.getElementById('editNotifications').checked);
+    formData.append('offers', document.getElementById('editOffers').checked);
+    formData.append('newsletter', document.getElementById('editNewsletter').checked);
     
+    // Add profile picture if selected
+    const profileImageInput = document.getElementById('profileImageInput');
+    if (profileImageInput.files[0]) {
+        formData.append('profile_picture', profileImageInput.files[0]);
+    }
+
     // Send data to server
     fetch('/client/account/update', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
       },
-      body: JSON.stringify(formData)
+      body: formData
     })
     .then(response => response.json())
     .then(data => {
       if (data.success) {
         // Update the user data in the page
-        window.userData.firstName = formData.firstName;
-        window.userData.lastName = formData.lastName;
-        window.userData.phone = formData.phone;
-        window.userData.notifications = formData.notifications;
-        window.userData.offers = formData.offers;
-        window.userData.newsletter = formData.newsletter;
+        window.userData.firstName = document.getElementById('editFirstName').value;
+        window.userData.lastName = document.getElementById('editLastName').value;
+        window.userData.phone = document.getElementById('editPhone').value;
+        window.userData.notifications = document.getElementById('editNotifications').checked;
+        window.userData.offers = document.getElementById('editOffers').checked;
+        window.userData.newsletter = document.getElementById('editNewsletter').checked;
         
         // Update the display name in the header
         const nameElement = document.querySelector('.text-green-600');
         if (nameElement) {
-          nameElement.textContent = formData.firstName + ' ' + formData.lastName;
+          nameElement.textContent = document.getElementById('editFirstName').value + ' ' + document.getElementById('editLastName').value;
+        }
+        
+        // Update profile picture if it was changed
+        if (data.avatar) {
+          window.userData.avatar = data.avatar;
+          // Update the profile picture in the account view
+          const profileImg = document.querySelector('.rounded-xl.object-cover');
+          if (profileImg) {
+            profileImg.src = data.avatar;
+          }
         }
         
         // Show success message

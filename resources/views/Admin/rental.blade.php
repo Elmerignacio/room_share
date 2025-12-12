@@ -9,6 +9,7 @@ function getStatusText($status) {
         'reserved' => 'Reserved',
         'confirmed' => 'Confirmed',
         'active' => 'Active',
+        'Active Tenant' => 'Active Tenant',
         'completed' => 'Completed',
         'cancelled' => 'Cancelled',
         'rejected' => 'Rejected'
@@ -22,6 +23,7 @@ function getStatusClass($status) {
         'reserved' => 'bg-teal-900/50 text-teal-400',
         'confirmed' => 'bg-green-900/50 text-green-400',
         'active' => 'bg-blue-900/50 text-blue-400',
+        'Active Tenant' => 'bg-blue-900/50 text-blue-400',
         'completed' => 'bg-green-900/50 text-green-400',
         'cancelled' => 'bg-red-900/50 text-red-400',
         'rejected' => 'bg-red-900/50 text-red-400'
@@ -260,7 +262,7 @@ function getPaymentStatusClass($status) {
         <h1 class="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent drop-shadow-[0_0_5px_rgba(56,189,248,0.5)]">
             All Rental Contracts
         </h1>
-        <p class="text-gray-400 mt-2">Manage all rental agreements across the platform</p>
+        <p class="text-gray-400 mt-2">View and manage all rental agreements across the platform in one consolidated view</p>
     </div>
 
     <!-- Stats Cards -->
@@ -286,7 +288,7 @@ function getPaymentStatusClass($status) {
                 <div>
                     <h3 class="text-gray-400 text-sm">Active Rentals</h3>
                     <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-green-400 to-emerald-500">
-                        {{ isset($rentals) ? $rentals->where('status', 'active')->count() : 0 }}
+                        {{ isset($rentals) ? $rentals->where('status', 'Active Tenant')->count() : 0 }}
                     </p>
                 </div>
                 <div class="p-3 rounded-lg bg-green-500/10">
@@ -369,13 +371,12 @@ function getPaymentStatusClass($status) {
                             <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Start Date</th>
                             <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">End Date</th>
                             <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Status</th>
-                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Manage</th>
                         </tr>
                     </thead>
                     <tbody class="bg-transparent divide-y divide-gray-700">
                         @if(isset($rentals) && count($rentals) > 0)
                             @foreach($rentals as $rental)
-                            <tr class="hover:bg-cyan-900/20 transition-all duration-300">
+                            <tr class="hover:bg-cyan-900/20 transition-all duration-300 cursor-pointer rental-row" data-rental-id="{{ $rental->booking_id }}">
                                 <td class="px-6 py-5 whitespace-nowrap">
                                     <div class="text-base font-bold text-gray-200">{{ $rental->client_name }}</div>
                                 </td>
@@ -383,7 +384,7 @@ function getPaymentStatusClass($status) {
                                     <div class="text-base text-gray-300">{{ $rental->client_email }}</div>
                                 </td>
                                 <td class="px-6 py-5 whitespace-nowrap">
-                                    <div class="text-base text-gray-300">{{ $rental->booking_phone ?? $rental->client_profile_phone ?? 'N/A' }}</div>
+                                    <div class="text-base text-gray-300">{{ $rental->client_profile_phone ?? 'N/A' }}</div>
                                 </td>
                                 <td class="px-6 py-5 whitespace-nowrap">
                                     <div class="text-base text-gray-300">{{ $rental->owner_name ?? 'N/A' }}</div>
@@ -395,7 +396,11 @@ function getPaymentStatusClass($status) {
                                 </td>
                                 <td class="px-6 py-5 whitespace-nowrap">
                                     <div class="text-base text-gray-300">
-                                        ₱{{ number_format($rental->total_amount / $rental->duration_months, 2) }}
+                                        @if($rental->rental_type === 'Daily rentals')
+                                            ₱{{ number_format($rental->total_amount / 30, 2) }}
+                                        @else
+                                            ₱{{ number_format($rental->total_amount, 2) }}
+                                        @endif
                                         <span class="text-xs text-gray-500">
                                             /{{ $rental->rental_type === 'Daily rentals' ? 'night' : 'month' }}
                                         </span>
@@ -410,27 +415,35 @@ function getPaymentStatusClass($status) {
                                         if($rental->rental_type === 'Daily rentals') {
                                             $endDate = $startDate->copy()->addDays($rental->duration_months);
                                         } else {
-                                            $endDate = $startDate->copy()->addMonths($rental->duration_months);
+                                            // Fix: Include the move-in date as the first month by adding (duration_months - 1) months
+                                            $endDate = $startDate->copy()->addMonths($rental->duration_months - 1);
                                         }
                                     @endphp
                                     <div class="text-base text-gray-300">{{ $endDate->format('n/j/Y') }}</div>
                                 </td>
                                 <td class="px-6 py-5 whitespace-nowrap">
-                                    <span class="px-2 py-1 text-xs rounded-full {{ getStatusClass($rental->status) }}">
-                                        {{ getStatusText($rental->status) }}
-                                    </span>
-                                </td>
-                                <td class="px-6 py-5 whitespace-nowrap space-x-2">
-                                    <button class="btn-view view-btn" data-rental-id="{{ $rental->booking_id }}">View</button>
-                                </td>
-                            </tr>
+                                    @if($rental->status === 'Active Tenant')
+                                        <div class="flex items-center space-x-2">
+                                            <span class="px-2 py-1 text-xs rounded-full {{ getStatusClass($rental->status) }}">
+                                                {{ getStatusText($rental->status) }}
+                                            </span>
+                                            <button onclick="event.stopPropagation(); openContractModal('{{ $rental->booking_id }}')" class="text-blue-400 hover:text-blue-300 text-xs font-medium">
+                                                View Contract
+                                            </button>
+                                        </div>
+                                    @else
+                                        <span class="px-2 py-1 text-xs rounded-full {{ getStatusClass($rental->status) }}">
+                                            {{ getStatusText($rental->status) }}
+                                        </span>
+                                    @endif
+                                </td>                            </tr>
                             @endforeach
                         @else
                             <tr class="border-t">
                                 <td colspan="10" class="py-8 px-6 text-center text-gray-500">
                                     <div class="flex flex-col items-center justify-center">
                                         <svg class="w-16 h-16 text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                                         </svg>
                                         <h3 class="text-lg font-medium text-gray-300">No rental contracts found</h3>
                                         <p class="mt-1 text-sm text-gray-500">There are currently no rental contracts to display.</p>
@@ -445,7 +458,287 @@ function getPaymentStatusClass($status) {
     </div>
 </main>
 
-<!-- View Rental Details Modal -->
+<!-- Contract Modal -->
+<div id="contractModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden overflow-y-auto py-4">
+  <div class="bg-white rounded-2xl shadow-xl overflow-hidden max-w-4xl w-full mx-4 my-auto max-h-[90vh] overflow-y-auto">
+    <div class="p-1 bg-gradient-to-r from-green-500 to-teal-600"></div>
+    
+    <div class="p-8">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-2xl font-bold text-gray-800">Rental Agreement Contract</h3>
+        <button onclick="closeContractModal()" class="text-gray-500 hover:text-gray-700">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      
+      <div id="contractContent" class="space-y-6">
+        <!-- Property Information -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">1</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Property Information</h4>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Property Name</label>
+                <p id="contractPropertyName" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Location</label>
+                <p id="contractPropertyLocation" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Contract Terms -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">2</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Contract Terms</h4>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Move-in Date</label>
+                <p id="contractMoveInDate" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Contract Duration</label>
+                <p id="contractDuration" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Number of Occupants</label>
+                <p id="contractOccupants" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Monthly Rent</label>
+              <p id="contractMonthlyRent" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold text-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Security Deposit</label>
+              <p id="contractSecurityDeposit" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold text-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Reservation Fee (15%)</label>
+              <p id="contractReservationFee" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold text-lg"></p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Terms and Conditions -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">3</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Terms and Conditions</h4>
+            </div>
+          </div>
+          
+          <div class="bg-gray-50 p-4 rounded-lg">
+            <div class="prose max-w-none">
+              <h5 class="font-semibold text-gray-800">General Terms</h5>
+              <ul class="list-disc list-inside space-y-2 text-gray-700">
+                <li>This agreement is made between the landlord and tenant for the rental of the described property.</li>
+                <li>The tenant agrees to occupy the property for residential purposes only.</li>
+                <li>The tenant agrees to maintain the property in a clean and tidy condition.</li>
+                <li>No alterations or improvements may be made without the landlord's written consent.</li>
+                <li>All keys and security devices must be returned upon termination of the lease.</li>
+              </ul>
+              
+              <h5 class="font-semibold text-gray-800 mt-4">Payment Terms</h5>
+              <p class="text-gray-700">Rent is due on the 1st day of each month. Late payments will incur a penalty of 5% per month. Security deposit will be refunded within 30 days after move-out, less any deductions. Tenant is responsible for all utilities unless otherwise specified.</p>
+              
+              <h5 class="font-semibold text-gray-800 mt-4">Termination</h5>
+              <p class="text-gray-700">This lease may be terminated by either party with 30 days written notice. Landlord may terminate with immediate notice for non-payment of rent or violation of terms. Tenant may terminate early with 60 days notice and payment of one month's rent as penalty.</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Signature Section (Only visible for Active Tenants) -->
+        <div id="signatureSection" class="mb-6 hidden">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">4</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Signatures</h4>
+            </div>
+          </div>
+          
+          <div class="bg-gray-50 p-4 rounded-lg">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- Tenant Signature -->
+              <div>
+                <h5 class="font-semibold text-gray-800 mb-2">Tenant Signature</h5>
+                <div class="border border-gray-300 rounded-lg p-4 h-32 flex items-center justify-center bg-white">
+                  <div id="tenantSignatureDisplay" class="text-gray-500 text-center">
+                    No signature provided
+                  </div>
+                </div>
+                <p class="text-sm text-gray-600 mt-2">Signed on: <span id="tenantSignatureDate">N/A</span></p>
+              </div>
+            
+            
+            </div>
+          </div>
+        </div>
+        
+        <!-- Success Message (outside payment section) -->
+        <div id="contractSuccessMessage" class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">
+          <strong class="font-bold">Success! </strong>
+          <span class="block sm:inline">Your contract has been accepted successfully! Please proceed with payment below.</span>
+        </div>
+        
+        <!-- Error Message (outside payment section) -->
+        <div id="contractErrorMessage" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+          <strong class="font-bold">Error! </strong>
+          <span class="block sm:inline" id="contractErrorMessageText">There was an error accepting your contract.</span>
+        </div>
+        
+        <!-- Acceptance and Payment -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">4</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Acceptance and Payment</h4>
+            </div>
+          </div>
+          
+          <div class="bg-gray-50 p-4 rounded-lg">
+            <div class="space-y-4">
+              <div class="flex items-start">
+                <input type="checkbox" id="contractAcceptTerms" class="mt-1 mr-3" checked>
+                <label for="contractAcceptTerms" class="text-gray-700">I have read and agree to the terms and conditions outlined above. I understand my obligations as a tenant and agree to abide by all rules and regulations.</label>
+              </div>
+              
+              <div id="paymentSection" class="hidden">
+                <div class="border-t border-gray-300 pt-4 mt-4">
+                  <h5 class="font-semibold text-gray-800 mb-3">Payment Details</h5>
+                  
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <label class="block text-gray-700 font-medium mb-2">Security Deposit</label>
+                      <p id="paymentSecurityDeposit" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold"></p>
+                    </div>
+                    
+                    <div>
+                      <label class="block text-gray-700 font-medium mb-2">First Month's Rent</label>
+                      <p id="paymentFirstMonthRent" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold"></p>
+                    </div>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-2">Reservation Fee (15%)</label>
+                    <p id="paymentReservationFee" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold"></p>
+                    <p class="text-sm text-gray-600 mt-1">This fee is required to secure your reservation for future move-in dates.</p>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-2">Total Amount Due</label>
+                    <p id="paymentTotalAmount" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold text-lg"></p>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-2">Payment Method</label>
+                    <div class="flex space-x-4">
+                      <label class="inline-flex items-center">
+                        <input type="radio" name="paymentMethod" value="gcash" class="form-radio text-green-600" checked />
+                        <span class="ml-2">GCash</span>
+                      </label>
+                      <label class="inline-flex items-center">
+                        <input type="radio" name="paymentMethod" value="bank_transfer" class="form-radio text-green-600" />
+                        <span class="ml-2">Bank Transfer</span>
+                      </label>
+                    </div>
+                  </div>
+                  
+                  <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                    <h6 class="font-semibold text-blue-800 mb-2">GCash Payment Instructions</h6>
+                    <p class="text-blue-700 text-sm">Please send your payment to the following GCash account:</p>
+                    <p id="ownerGcashName" class="text-blue-900 font-bold text-lg mt-1">N/A</p>
+                    <p id="ownerGcashNumber" class="text-blue-900 font-bold text-lg mt-1">N/A</p>
+                    <div id="gcashQrContainer" class="mt-2 hidden">
+                      <img id="ownerGcashQrCode" src="" alt="GCash QR Code" class="w-32 h-32 mx-auto" onload="console.log('QR Code image loaded successfully')" onerror="console.log('QR Code image failed to load');this.onerror=null;this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgZmlsbD0iI2NjYyIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIGZpbGw9IiM2NjYiPkltYWdlIE5vdCBGb3VuZDwvdGV4dD48L3N2Zz4=';document.getElementById('gcashQrContainer').classList.add('hidden');document.getElementById('noQrCodeMessage').classList.remove('hidden');" />
+                    </div>
+                    <p id="noQrCodeMessage" class="text-blue-700 text-sm mt-2">No QR code available</p>
+                    <p class="text-blue-700 text-sm mt-2">After payment, please upload your receipt below.</p>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-2">GCash Reference Number</label>
+                    <input type="text" id="gcashReferenceNumber" name="gcash_reference_number" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter your GCash reference number">
+                    <p class="text-sm text-gray-500 mt-1">Enter the reference number from your GCash transaction</p>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-2">Upload Payment Receipt</label>
+                    <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 w-full text-center cursor-pointer hover:border-green-400 transition duration-300">
+                      <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                      <p class="text-gray-600">Drag & drop your receipt here or <span class="text-green-500">browse files</span></p>
+                      <p class="text-sm text-gray-500 mt-1">JPG, PNG, or PDF (Max 5MB)</p>
+                      <input id="paymentReceipt" name="payment_receipt" type="file" class="hidden" accept="image/*,application/pdf">
+                    </div>
+                  </div>
+                  
+                  <!-- Payment success and error messages will be shown here -->
+                  <div id="paymentSuccessMessage" class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">
+                    <strong class="font-bold">Success! </strong>
+                    <span class="block sm:inline">Your payment has been processed successfully!</span>
+                  </div>
+                  
+                  <div id="paymentErrorMessage" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+                    <strong class="font-bold">Error! </strong>
+                    <span class="block sm:inline" id="paymentErrorMessageText">There was an error processing your payment.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" onclick="closeContractModal()" class="px-6 py-3 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition duration-300">
+            Cancel
+          </button>
+          <button id="exportPdfBtn" type="button" onclick="exportContractAsPdf()" class="hidden px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white font-medium rounded-lg hover:from-red-600 hover:to-red-700 transition duration-300 transform hover:-translate-y-0.5 shadow-lg hover:shadow-xl">
+            Export as PDF
+          </button>
+          <button id="acceptContractBtn" type="button" onclick="acceptContract()" class="px-6 py-3 bg-gradient-to-r from-green-500 to-teal-600 text-white font-medium rounded-lg hover:from-green-600 hover:to-teal-700 transition duration-300 transform hover:-translate-y-0.5 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
+            Accept Contract
+          </button>
+          <button id="payNowBtn" type="button" onclick="submitPayment()" class="hidden px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-medium rounded-lg hover:from-blue-600 hover:to-indigo-700 transition duration-300 transform hover:-translate-y-0.5 shadow-lg hover:shadow-xl">
+            Pay Now
+          </button>
+        </div>
+      </div>    </div>
+  </div>
+</div><!-- View Rental Details Modal -->
 <div id="view-rental-modal" class="modal-container">
     <div class="modal-content">
         <div class="flex justify-between items-center mb-6 pb-2 border-b border-gray-700 modal-header">
@@ -489,28 +782,48 @@ function getPaymentStatusClass($status) {
             viewButtons.forEach(button => {
                 button.addEventListener('click', function() {
                     const rentalId = this.getAttribute('data-rental-id');
+                    showRentalDetailsModal(rentalId);
+                });
+            });
+            
+            // Make entire row clickable
+            const rentalRows = document.querySelectorAll('.rental-row');
+            
+            rentalRows.forEach(row => {
+                row.addEventListener('click', function(e) {
+                    // Prevent triggering when clicking on interactive elements inside the row
+                    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A') {
+                        return;
+                    }
                     
-                    // Show loading state
-                    document.getElementById('rental-details-content').innerHTML = '<p class="text-center py-4 text-gray-400">Loading rental details...</p>';
-                    const viewModal = document.getElementById('view-rental-modal');
-                    viewModal.classList.add('show');
-                    
-                    // Fetch rental details and display in modal
-                    fetch(`/admin/bookings/details/${rentalId}`)
-                        .then(response => {
-                            if (!response.ok) {
-                                throw new Error(`HTTP error! Status: ${response.status}`);
+                    const rentalId = this.getAttribute('data-rental-id');
+                    showRentalDetailsModal(rentalId);
+                });
+            });
+            
+            // Function to show rental details modal
+            function showRentalDetailsModal(rentalId) {
+                // Show loading state
+                document.getElementById('rental-details-content').innerHTML = '<p class="text-center py-4 text-gray-400">Loading rental details...</p>';
+                const viewModal = document.getElementById('view-rental-modal');
+                viewModal.classList.add('show');
+                
+                // Fetch rental details and display in modal
+                fetch(`/admin/applications/details/${rentalId}`)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! Status: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            if (!data.booking) {
+                                document.getElementById('rental-details-content').innerHTML = '<p class="text-red-500 text-center py-4">No rental data received.</p>';
+                                return;
                             }
-                            return response.json();
-                        })
-                        .then(data => {
-                            if (data.success) {
-                                if (!data.booking) {
-                                    document.getElementById('rental-details-content').innerHTML = '<p class="text-red-500 text-center py-4">No rental data received.</p>';
-                                    return;
-                                }
-                                
-                                document.getElementById('rental-details-content').innerHTML = `
+                            
+                            document.getElementById('rental-details-content').innerHTML = `
 <div class="bg-gray-800/50 rounded-xl shadow-sm border border-gray-700 overflow-hidden">
     <div class="bg-gradient-to-r from-blue-900/30 to-indigo-900/30 px-6 py-4 border-b border-gray-700">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between">
@@ -564,7 +877,7 @@ function getPaymentStatusClass($status) {
                         </div>
                         <div class="ml-4">
                             <p class="text-sm text-gray-400">Phone Number</p>
-                            <p class="font-medium text-gray-200">${data.booking.booking_phone || data.booking.client_profile_phone || 'N/A'}</p>
+                            <p class="font-medium text-gray-200">${data.booking.client_profile_phone || 'N/A'}</p>
                         </div>
                     </div>
                 </div>
@@ -619,7 +932,7 @@ function getPaymentStatusClass($status) {
                         </div>
                         <div class="ml-4">
                             <p class="text-sm text-gray-400">Duration</p>
-                            <p class="font-medium text-gray-200">${getDurationText(data.booking.duration_months, data.booking.rental_type)}</p>
+                            <p class="font-medium text-gray-200">${getDurationText(data.booking.contract_duration, data.booking.rental_type)}</p>
                         </div>
                     </div>
                 </div>
@@ -628,37 +941,25 @@ function getPaymentStatusClass($status) {
             <!-- Rental Summary -->
             <div class="lg:col-span-2 bg-gradient-to-br from-blue-900/20 to-indigo-900/20 rounded-lg p-5 border border-blue-800/30">
                 <h4 class="font-semibold text-lg text-gray-200 mb-4 pb-2 border-b border-blue-800/30">Rental Summary</h4>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="bg-gray-800/50 p-4 rounded-lg border border-gray-700 shadow-sm">
-                        <p class="text-sm text-gray-400">Total Amount</p>
-                        <p class="text-xl font-bold text-gray-200">₱${data.booking.total_amount ? parseFloat(data.booking.total_amount).toFixed(2) : '0.00'}</p>
-                    </div>
-                    
-                    <div class="bg-gray-800/50 p-4 rounded-lg border border-gray-700 shadow-sm">
-                        <p class="text-sm text-gray-400">Deposit Required</p>
-                        <p class="text-xl font-bold text-green-400">₱${data.booking.deposit_amount ? parseFloat(data.booking.deposit_amount).toFixed(2) : '0.00'}</p>
-                    </div>
-                    
-                    <div class="bg-gray-800/50 p-4 rounded-lg border border-gray-700 shadow-sm">
-                        <p class="text-sm text-gray-400">Payment Status</p>
-                        <p class="text-lg font-bold ${getPaymentStatusClass(data.booking.payment_status)}">
-                            ${getPaymentStatusText(data.booking.payment_status)}
-                        </p>
-                    </div>
+              
+                
+                <!-- Per-unit price display -->
+                <div class="mt-4 p-4 bg-gray-800/30 rounded-lg border border-gray-700">
+                    <p class="text-sm text-gray-400">Rate</p>
+                    <p class="text-lg font-bold text-gray-200">
+                        ₱${getRentalRate(data.booking.total_amount, data.booking.rental_type)}
+                        <span class="text-sm text-gray-400">/${getRentalUnit(data.booking.rental_type)}</span>
+                    </p>
                 </div>
                 
                 <!-- Additional Information -->
                 <div class="mt-5 pt-5 border-t border-blue-800/30">
                     <h5 class="font-medium text-gray-200 mb-3">Additional Information</h5>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <p class="text-sm text-gray-400">Special Requirements</p>
-                            <p class="font-medium text-gray-200">${data.booking.special_requirements || 'None specified'}</p>
-                        </div>
-                        
+
                         <div>
                             <p class="text-sm text-gray-400">Number of Guests</p>
-                            <p class="font-medium text-gray-200">${data.booking.number_of_guests || 'N/A'}</p>
+                            <p class="font-medium text-gray-200">${data.booking.number_of_occupants || 'N/A'}</p>
                         </div>
                     </div>
                 </div>
@@ -667,16 +968,15 @@ function getPaymentStatusClass($status) {
     </div>
 </div>
 `;
-                            } else {
-                                document.getElementById('rental-details-content').innerHTML = `<p class="text-red-500 text-center py-4">Error loading rental details: ${data.message || 'Unknown error'}</p>`;
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Error fetching rental details:', error);
-                            document.getElementById('rental-details-content').innerHTML = `<p class="text-red-500 text-center py-4">An error occurred while loading the rental details: ${error.message || 'Unknown error'}</p>`;
-                        });
-                });
-            });
+                        } else {
+                            document.getElementById('rental-details-content').innerHTML = `<p class="text-red-500 text-center py-4">Error loading rental details: ${data.message || 'Unknown error'}</p>`;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching rental details:', error);
+                        document.getElementById('rental-details-content').innerHTML = `<p class="text-red-500 text-center py-4">An error occurred while loading the rental details: ${error.message || 'Unknown error'}</p>`;
+                    });
+            }
             
             // Close modal handlers
             document.getElementById('close-view-modal').addEventListener('click', function() {
@@ -715,11 +1015,12 @@ function getPaymentStatusClass($status) {
                     'reserved': 'Reserved',
                     'confirmed': 'Confirmed',
                     'active': 'Active',
+                    'Active Tenant': 'Active Tenant',
                     'completed': 'Completed',
                     'cancelled': 'Cancelled',
                     'rejected': 'Rejected'
                 };
-                return statusTexts[status] || status.charAt(0).toUpperCase() + status.slice(1);
+                return statusTexts[status] || (status && status.charAt(0) ? status.charAt(0).toUpperCase() + status.slice(1) : 'N/A');
             }
             
             function getStatusClass(status) {
@@ -728,6 +1029,7 @@ function getPaymentStatusClass($status) {
                     'reserved': 'bg-teal-900/50 text-teal-400',
                     'confirmed': 'bg-green-900/50 text-green-400',
                     'active': 'bg-blue-900/50 text-blue-400',
+                    'Active Tenant': 'bg-blue-900/50 text-blue-400',
                     'completed': 'bg-green-900/50 text-green-400',
                     'cancelled': 'bg-red-900/50 text-red-400',
                     'rejected': 'bg-red-900/50 text-red-400'
@@ -743,7 +1045,7 @@ function getPaymentStatusClass($status) {
                     'paid': 'Paid',
                     'rejected': 'Rejected'
                 };
-                return statusTexts[status] || status.charAt(0).toUpperCase() + status.slice(1);
+                return statusTexts[status] || (status && status.charAt(0) ? status.charAt(0).toUpperCase() + status.slice(1) : 'N/A');
             }
             
             function getPaymentStatusClass(status) {
@@ -766,7 +1068,371 @@ function getPaymentStatusClass($status) {
                     return duration + ' Month' + (duration > 1 ? 's' : '');
                 }
             }
+            
+            // Helper function to get rental unit based on rental type
+            function getRentalUnit(rentalType) {
+                if (rentalType === 'Daily rentals') {
+                    return 'night';
+                } else {
+                    return 'month';
+                }
+            }
+            
+            // Helper function to get rental rate based on rental type
+            function getRentalRate(totalAmount, rentalType) {
+                if (!totalAmount) return '0.00';
+                
+                if (rentalType === 'Daily rentals') {
+                    return (parseFloat(totalAmount) / 30).toFixed(2);
+                } else {
+                    return parseFloat(totalAmount).toFixed(2);
+                }
+            }
         }, 100); // End of setTimeout
     }
+</script>
+
+<script>
+    // Function to open the contract modal
+    function openContractModal(applicationId) {
+        // Reset form and hide messages
+        document.getElementById('paymentSection').classList.add('hidden');
+        document.getElementById('contractSuccessMessage').classList.add('hidden');
+        document.getElementById('contractErrorMessage').classList.add('hidden');
+        document.getElementById('acceptContractBtn').classList.remove('hidden');
+        document.getElementById('payNowBtn').classList.add('hidden');
+        document.getElementById('exportPdfBtn').classList.add('hidden');
+        
+        // Fetch application details
+        fetch(`/admin/applications/details/${applicationId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Debug: Log the application data to see what we're receiving
+                    console.log('Application data:', data.booking);
+                    
+                    // Populate contract with application data
+                    document.getElementById('contractPropertyName').textContent = data.booking.property_name || 'N/A';
+                    document.getElementById('contractPropertyLocation').textContent = data.booking.property_location || 'N/A';
+                    document.getElementById('contractMoveInDate').textContent = data.booking.move_in_date ? new Date(data.booking.move_in_date).toLocaleDateString() : 'N/A';
+                    document.getElementById('contractDuration').textContent = data.booking.contract_duration ? data.booking.contract_duration + ' months' : 'N/A';
+                    document.getElementById('contractOccupants').textContent = data.booking.number_of_occupants || 'N/A';
+                    
+                    // Use actual property data for rent and deposit instead of placeholders
+                    // Assuming the monthly rent comes from the property data
+                    const monthlyRentValue = data.booking.total_amount ? parseFloat(data.booking.total_amount) : 0;
+                    const monthlyRent = monthlyRentValue ? '₱' + monthlyRentValue.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,') : '₱0.00';
+                    
+                    // Security deposit should be equal to 1 month's rent (same as apartment price)
+                    const securityDeposit = monthlyRentValue ? '₱' + monthlyRentValue.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,') : '₱0.00';
+                    
+                    // Reservation fee is 15% of monthly rent
+                    const reservationFeeValue = monthlyRentValue * 0.15;
+                    const reservationFee = monthlyRentValue ? '₱' + reservationFeeValue.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,') : '₱0.00';
+                    
+                    // Total amount is security deposit + first month's rent + reservation fee
+                    const totalAmountValue = monthlyRentValue * 2 + reservationFeeValue;
+                    const totalAmount = monthlyRentValue ? '₱' + totalAmountValue.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,') : '₱0.00';
+                    
+                    document.getElementById('contractMonthlyRent').textContent = monthlyRent;
+                    document.getElementById('contractSecurityDeposit').textContent = securityDeposit;
+                    document.getElementById('contractReservationFee').textContent = reservationFee;
+                    document.getElementById('paymentSecurityDeposit').textContent = securityDeposit;
+                    document.getElementById('paymentFirstMonthRent').textContent = monthlyRent;
+                    document.getElementById('paymentReservationFee').textContent = reservationFee;
+                    document.getElementById('paymentTotalAmount').textContent = totalAmount;
+                    
+                    // Store application ID for later use
+                    document.getElementById('contractModal').setAttribute('data-application-id', applicationId);
+                    
+                    // Check application status and show appropriate buttons
+                    if (data.booking.status === 'Active Tenant') {
+                        // For Active Tenants, hide acceptance and payment buttons, show PDF export
+                        document.getElementById('acceptContractBtn').classList.add('hidden');
+                        document.getElementById('exportPdfBtn').classList.remove('hidden');
+                        
+                        // Show signature section for Active Tenants
+                        const signatureSection = document.getElementById('signatureSection');
+                        if (signatureSection) {
+                            signatureSection.classList.remove('hidden');
+                            
+                            // Display tenant signature if available
+                            const tenantSignatureDisplay = document.getElementById('tenantSignatureDisplay');
+                            const tenantSignatureDate = document.getElementById('tenantSignatureDate');
+                            
+                            if (data.booking.signature_data) {
+                                if (data.booking.signature_type === 'draw') {
+                                    // Display drawn signature as image from storage path
+                                    tenantSignatureDisplay.innerHTML = `<img src="/storage/${data.booking.signature_data}" alt="Tenant Signature" class="max-h-24">`;
+                                } else {
+                                    // Display typed signature
+                                    tenantSignatureDisplay.textContent = data.booking.signature_data;
+                                }
+                                // Set signature date to current date
+                                tenantSignatureDate.textContent = new Date().toLocaleDateString();
+                            } else {
+                                tenantSignatureDisplay.textContent = 'No signature provided';
+                                tenantSignatureDate.textContent = 'N/A';
+                            }
+                        }                    } else if (data.booking.status === 'Contract Accepted') {
+                        // For Contract Accepted, hide accept button and show payment section
+                        document.getElementById('acceptContractBtn').classList.add('hidden');
+                        document.getElementById('payNowBtn').classList.remove('hidden');
+                        document.getElementById('paymentSection').classList.remove('hidden');
+                        
+                        // Hide signature section for non-Active Tenants
+                        const signatureSection = document.getElementById('signatureSection');
+                        if (signatureSection) {
+                            signatureSection.classList.add('hidden');
+                        }
+                    } else {
+                        // Hide signature section for other statuses
+                        const signatureSection = document.getElementById('signatureSection');
+                        if (signatureSection) {
+                            signatureSection.classList.add('hidden');
+                        }
+                    }
+                    
+                    // Show the modal
+                    document.getElementById('contractModal').classList.remove('hidden');
+                } else {
+                    alert('Error loading contract details: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while loading the contract details.');
+            });
+    }    
+    // Function to close the contract modal
+    function closeContractModal() {
+        document.getElementById('contractModal').classList.add('hidden');
+    }
+    
+    // Function to accept the contract
+    function acceptContract() {
+        const acceptTerms = document.getElementById('contractAcceptTerms');
+        if (!acceptTerms.checked) {
+            alert('Please agree to the terms and conditions before accepting the contract.');
+            return;
+        }
+        
+        const applicationId = document.getElementById('contractModal').getAttribute('data-application-id');
+        
+        // Show loading state
+        const acceptButton = document.getElementById('acceptContractBtn');
+        const originalText = acceptButton.innerHTML;
+        acceptButton.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Accepting...';
+        acceptButton.disabled = true;
+        
+        // Send AJAX request to accept contract
+        fetch(`/admin/applications/accept-contract/${applicationId}`, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Hide accept button and show payment section
+                document.getElementById('acceptContractBtn').classList.add('hidden');
+                document.getElementById('payNowBtn').classList.remove('hidden');
+                document.getElementById('paymentSection').classList.remove('hidden');
+                
+                // Show success message above the payment section
+                const successMessage = document.getElementById('contractSuccessMessage');
+                successMessage.classList.remove('hidden');
+                successMessage.innerHTML = '<strong class="font-bold">Success! </strong><span class="block sm:inline">' + data.message + '</span>';
+                
+                // Reset button
+                acceptButton.innerHTML = originalText;
+                acceptButton.disabled = false;
+                
+                // Hide success message after 3 seconds
+                setTimeout(() => {
+                    successMessage.classList.add('hidden');
+                }, 3000);
+            } else {
+                // Show error message
+                const errorMessage = document.getElementById('contractErrorMessage');
+                errorMessage.classList.remove('hidden');
+                document.getElementById('contractErrorMessageText').textContent = data.message;
+                
+                // Reset button
+                acceptButton.innerHTML = originalText;
+                acceptButton.disabled = false;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            const errorMessage = document.getElementById('contractErrorMessage');
+            errorMessage.classList.remove('hidden');
+            document.getElementById('contractErrorMessageText').textContent = 'An error occurred while accepting the contract.';
+            
+            // Reset button
+            acceptButton.innerHTML = originalText;
+            acceptButton.disabled = false;
+        });
+    }
+    
+    // Function to submit payment
+    function submitPayment() {
+        const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+        const paymentReceipt = document.getElementById('paymentReceipt').files[0];
+        const gcashReferenceNumber = document.getElementById('gcashReferenceNumber').value;
+        const applicationId = document.getElementById('contractModal').getAttribute('data-application-id');
+        
+        if (!paymentReceipt) {
+            alert('Please upload your payment receipt.');
+            return;
+        }
+        
+        // Show loading state
+        const payButton = document.getElementById('payNowBtn');
+        const originalText = payButton.innerHTML;
+        payButton.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Processing...';
+        payButton.disabled = true;
+        
+        // Prepare form data
+        const formData = new FormData();
+        formData.append('payment_receipt', paymentReceipt);
+        formData.append('gcash_reference_number', gcashReferenceNumber);
+        
+        // Send AJAX request to process payment
+        fetch(`/admin/applications/process-payment/${applicationId}`, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Show success message
+                const paymentSuccessMessage = document.getElementById('paymentSuccessMessage');
+                paymentSuccessMessage.classList.remove('hidden');
+                document.getElementById('paymentErrorMessage').classList.add('hidden');
+                paymentSuccessMessage.innerHTML = '<strong class="font-bold">Success! </strong><span class="block sm:inline">' + data.message + '</span>';
+                
+                // Reset button
+                payButton.innerHTML = originalText;
+                payButton.disabled = false;
+                
+                // Reload the page after a short delay to show updated status
+                setTimeout(() => {
+                    location.reload();
+                }, 3000);
+            } else {
+                // Show error message
+                const paymentErrorMessage = document.getElementById('paymentErrorMessage');
+                paymentErrorMessage.classList.remove('hidden');
+                document.getElementById('paymentSuccessMessage').classList.add('hidden');
+                document.getElementById('paymentErrorMessageText').textContent = data.message;
+                
+                // Reset button
+                payButton.innerHTML = originalText;
+                payButton.disabled = false;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            const paymentErrorMessage = document.getElementById('paymentErrorMessage');
+            paymentErrorMessage.classList.remove('hidden');
+            document.getElementById('paymentSuccessMessage').classList.add('hidden');
+            document.getElementById('paymentErrorMessageText').textContent = 'An error occurred while processing your payment.';
+            
+            // Reset button
+            payButton.innerHTML = originalText;
+            payButton.disabled = false;
+        });
+    }
+    
+    // Function to export contract as PDF
+    function exportContractAsPdf() {
+        const applicationId = document.getElementById('contractModal').getAttribute('data-application-id');
+        
+        // Show loading state
+        const exportButton = document.getElementById('exportPdfBtn');
+        const originalText = exportButton.innerHTML;
+        exportButton.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Exporting...';
+        exportButton.disabled = true;
+        
+        // Send AJAX request to generate PDF
+        fetch(`/admin/applications/export-contract-pdf/${applicationId}`, {
+            method: 'GET',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            }
+        })
+        .then(response => {
+            // Check if the response is successful
+            if (response.ok) {
+                // Check if the response is a PDF (content-type)
+                const contentType = response.headers.get('content-type');
+                if (contentType && contentType.includes('application/pdf')) {
+                    // Handle PDF download
+                    return response.blob().then(blob => {
+                        // Create a temporary download link
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `rental-contract-${applicationId}.pdf`;
+                        document.body.appendChild(a);
+                        a.click();
+                        
+                        // Clean up
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                        
+                        // Reset button
+                        exportButton.innerHTML = originalText;
+                        exportButton.disabled = false;
+                    });
+                } else {
+                    // If not a PDF, it might be a JSON error response
+                    return response.json().then(data => {
+                        throw new Error(data.message || 'An error occurred while exporting the contract as PDF.');
+                    });
+                }
+            } else {
+                // Handle HTTP errors
+                return response.json().then(data => {
+                    throw new Error(data.message || `HTTP error! Status: ${response.status}`);
+                }).catch(e => {
+                    // If parsing JSON fails, throw a generic error
+                    if (e instanceof SyntaxError) {
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+                    throw e;
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            
+            // Check if the error is related to missing GD extension
+            let errorMessage = error.message;
+            if (errorMessage.includes('GD extension') || errorMessage.includes('GD library')) {
+                errorMessage = 'PDF generation failed due to a missing server component. Please contact the system administrator to install the PHP GD extension.';
+            }
+            
+            alert('An error occurred while exporting the contract as PDF: ' + errorMessage);
+            
+            // Reset button
+            exportButton.innerHTML = originalText;
+            exportButton.disabled = false;
+        });
+    }
+    
+    // Close contract modal when clicking outside
+    document.getElementById('contractModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeContractModal();
+        }
+    });
+    
 </script>
 </main>

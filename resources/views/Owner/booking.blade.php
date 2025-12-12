@@ -6,11 +6,7 @@
 function getStatusText($status) {
     $statusTexts = [
         'pending' => 'Pending',
-        'reserved' => 'Reserved',
-        'confirmed' => 'Confirmed',
-        'active' => 'Active',
-        'completed' => 'Completed',
-        'cancelled' => 'Cancelled',
+        'approved' => 'Approved',
         'rejected' => 'Rejected'
     ];
     return $statusTexts[$status] ?? ucfirst($status);
@@ -19,11 +15,7 @@ function getStatusText($status) {
 function getStatusClass($status) {
     $statusClasses = [
         'pending' => 'bg-yellow-900/50 text-yellow-400',
-        'reserved' => 'bg-teal-900/50 text-teal-400',
-        'confirmed' => 'bg-green-900/50 text-green-400',
-        'active' => 'bg-blue-900/50 text-blue-400',
-        'completed' => 'bg-green-900/50 text-green-400',
-        'cancelled' => 'bg-red-900/50 text-red-400',
+        'approved' => 'bg-green-900/50 text-green-400',
         'rejected' => 'bg-red-900/50 text-red-400'
     ];
     return $statusClasses[$status] ?? 'bg-gray-700 text-gray-300';
@@ -35,7 +27,8 @@ function getPaymentStatusText($status) {
         'pending' => 'Pending',
         'pending_verification' => 'Pending Verification',
         'paid' => 'Paid',
-        'rejected' => 'Rejected'
+        'rejected' => 'Rejected',
+        'wait' => 'Wait'
     ];
     return $statusTexts[$status] ?? ucfirst($status);
 }
@@ -45,7 +38,8 @@ function getPaymentStatusClass($status) {
         'pending' => 'bg-yellow-900/50 text-yellow-400',
         'pending_verification' => 'bg-yellow-900/50 text-yellow-500 font-medium',
         'paid' => 'bg-green-900/50 text-green-400',
-        'rejected' => 'bg-red-900/50 text-red-400'
+        'rejected' => 'bg-red-900/50 text-red-400',
+        'wait' => 'bg-blue-900/50 text-blue-400'
     ];
     return $statusClasses[$status] ?? 'bg-gray-700 text-gray-300';
 }
@@ -333,9 +327,9 @@ function getPaymentStatusClass($status) {
 
     <div class="mt-6">
         <h1 class="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent drop-shadow-[0_0_5px_rgba(56,189,248,0.5)]">
-            Booking Management
+            Application Management
         </h1>
-        <p class="text-gray-400 mt-2">Manage all bookings across the platform</p>
+        <p class="text-gray-400 mt-2">Manage all applications across the platform</p>
     </div>
 
     <!-- Stats Cards -->
@@ -343,9 +337,9 @@ function getPaymentStatusClass($status) {
         <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-cyan-500/30 hover:scale-[1.02]">
             <div class="flex justify-between items-start">
                 <div>
-                    <h3 class="text-gray-400 text-sm">Total Bookings</h3>
+                    <h3 class="text-gray-400 text-sm">Total Applications</h3>
                     <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">
-                        {{ isset($bookings) ? count($bookings) : 0 }}
+                        {{ isset($applications) ? count($applications) : 0 }}
                     </p>
                 </div>
                 <div class="p-3 rounded-lg bg-cyan-500/10">
@@ -359,9 +353,9 @@ function getPaymentStatusClass($status) {
         <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-green-500/30 hover:scale-[1.02]">
             <div class="flex justify-between items-start">
                 <div>
-                    <h3 class="text-gray-400 text-sm">Active Bookings</h3>
+                    <h3 class="text-gray-400 text-sm">Approved Applications</h3>
                     <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-green-400 to-emerald-500">
-                        {{ isset($bookings) ? $bookings->where('status', 'active')->count() : 0 }}
+                        {{ isset($applications) ? $applications->where('status', 'approved')->count() : 0 }}
                     </p>
                 </div>
                 <div class="p-3 rounded-lg bg-green-500/10">
@@ -375,9 +369,9 @@ function getPaymentStatusClass($status) {
         <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-blue-500/30 hover:scale-[1.02]">
             <div class="flex justify-between items-start">
                 <div>
-                    <h3 class="text-gray-400 text-sm">Pending Approvals</h3>
+                    <h3 class="text-gray-400 text-sm">Pending Applications</h3>
                     <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-500">
-                        {{ isset($bookings) ? $bookings->where('status', 'pending')->count() : 0 }}
+                        {{ isset($applications) ? $applications->where('status', 'pending')->count() : 0 }}
                     </p>
                 </div>
                 <div class="p-3 rounded-lg bg-blue-500/10">
@@ -393,7 +387,7 @@ function getPaymentStatusClass($status) {
                 <div>
                     <h3 class="text-gray-400 text-sm">This Month</h3>
                     <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 to-orange-500">
-                        {{ isset($bookings) ? $bookings->where('created_at', '>=', now()->startOfMonth())->count() : 0 }}
+                        {{ isset($applications) ? $applications->where('created_at', '>=', now()->startOfMonth())->count() : 0 }}
                     </p>
                 </div>
                 <div class="p-3 rounded-lg bg-yellow-500/10">
@@ -405,7 +399,7 @@ function getPaymentStatusClass($status) {
         </div>
     </div>
 
-    <!-- Bookings Table -->
+    <!-- Applications Table -->
     <div class="mt-8 futuristic-card">
         <div class="px-6 py-5 border-b border-gray-700">
             <h2 class="text-xl font-bold text-gray-200 flex items-center gap-2">
@@ -414,7 +408,7 @@ function getPaymentStatusClass($status) {
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
                 </div>
-                All Bookings
+                All Applications
             </h2>
         </div>
         
@@ -426,7 +420,7 @@ function getPaymentStatusClass($status) {
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                         </svg>
                     </div>
-                    <input type="text" placeholder="Search bookings..."
+                    <input type="text" placeholder="Search applications..."
                         class="w-full md:w-80 pl-10 pr-4 py-3 bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300"/>
                 </div>
             </div>
@@ -435,93 +429,78 @@ function getPaymentStatusClass($status) {
                 <table class="w-full text-left divide-y divide-gray-700 futuristic-table">
                     <thead class="bg-gray-800/50">
                         <tr>
-                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Client</th>
-                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Email</th>
-                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Phone</th>
-                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Apartment</th>
+                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Application ID</th>
+                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Client Name</th>
+                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Property</th>
                             <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Move-in Date</th>
-                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Duration</th>
-                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Total Amount</th>
-                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Deposit Paid</th>
-                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Remaining Balance</th>
+                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Occupants</th>
                             <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Documents</th>
                             <th class="px-6 py-4 text-left text-sm font-bold text-cyan-400 uppercase tracking-wider">Manage</th>
                         </tr>
                     </thead>
-                    <tbody class="bg-transparent divide-y divide-gray-700">
-                        @if(isset($bookings) && count($bookings) > 0)
-                            @foreach($bookings as $booking)
-                                @if($booking->status === 'reserved')
-                                <tr class="hover:bg-cyan-900/20 transition-all duration-300" data-booking-id="{{ $booking->booking_id }}">
-                                    <td class="px-4 py-3 whitespace-nowrap">
-                                        <div class="text-sm font-bold text-gray-200 truncate max-w-[100px]">{{ $booking->client_name }}</div>
-                                    </td>
-                                    <td class="px-4 py-3 email-column">
-                                        <div class="text-sm text-gray-300">{{ $booking->client_email }}</div>
-                                    </td>
-                                    <td class="px-4 py-3 whitespace-nowrap">
-                                        <div class="text-sm text-gray-300 truncate max-w-[100px]">{{ $booking->booking_phone ?? $booking->client_profile_phone ?? 'N/A' }}</div>
-                                    </td>
-                                    <td class="px-4 py-3 whitespace-nowrap">
-                                        <span class="px-2 py-1 rounded-full text-xs font-medium bg-gray-700 text-white truncate max-w-[100px]">
-                                            {{ $booking->property_name }}
+                    <tbody class="divide-y divide-gray-800">
+                        @foreach($applications as $application)
+                        <tr class="hover:bg-gray-800/50 transition-colors duration-150 cursor-pointer" onclick="viewApplication('{{ $application->application_id }}')">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-200">
+                                {{ $application->application_id }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                                {{ $application->client_name }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                                {{ $application->property_name }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                                {{ $application->move_in_date }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                                {{ $application->number_of_occupants }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $application->status === 'approved' ? 'bg-green-900/30 text-green-400 border border-green-800/50' : ($application->status === 'rejected' ? 'bg-red-900/30 text-red-400 border border-red-800/50' : 'bg-yellow-900/30 text-yellow-400 border border-yellow-800/50') }}">
+                                    {{ $application->status == 'pending' ? 'Pending for Admin Review' : ucfirst($application->status) }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                                <!-- Image indicators -->
+                                <div class="flex space-x-2">
+                                    @if($application->valid_id_path)
+                                        <span class="inline-flex items-center justify-center h-6 w-6 rounded-full bg-green-900/30 text-green-400 border border-green-800/50" title="Valid ID Uploaded">
+                                            <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            </svg>
                                         </span>
-                                    </td>
-                                    <td class="px-4 py-3 whitespace-nowrap">
-                                        <div class="text-sm text-gray-300">{{ $booking->move_in_date ? \Carbon\Carbon::parse($booking->move_in_date)->format('n/j/Y') : 'N/A' }}</div>
-                                    </td>
-                                    <td class="px-4 py-3 whitespace-nowrap">
-                                        <div class="text-sm text-gray-300">
-                                            {{ $booking->duration_months }} {{ $booking->rental_type === 'Daily rentals' ? ($booking->duration_months > 1 ? 'Nights' : 'Night') : ($booking->duration_months > 1 ? 'Months' : 'Month') }}
-                                        </div>
-                                    </td>
-                                    <td class="px-4 py-3 whitespace-nowrap">
-                                        <div class="text-sm font-bold text-gray-300">₱{{ number_format($booking->total_amount ?? 0, 2) }}</div>
-                                    </td>
-                                    <td class="px-4 py-3 whitespace-nowrap">
-                                        <div class="text-sm font-bold text-gray-300">₱{{ number_format($booking->deposit_amount ?? 0, 2) }}</div>
-                                    </td>
-                                    <td class="px-4 py-3 whitespace-nowrap text-gray-300">
-                                        @php
-                                            $remainingBalance = ($booking->total_amount ?? 0) - ($booking->deposit_amount ?? 0);
-                                        @endphp
-                                        <div class="text-sm font-bold text-gray-300">₱{{ number_format($remainingBalance, 2) }}</div>
-                                    </td>
-                                    <td class="px-4 py-3 whitespace-nowrap">
-                                        @if($booking->payment_status == 'pending_verification')
-                                            <span class="px-2 py-1 text-xs rounded-full bg-yellow-900/50 text-yellow-500 font-medium " name="status">
-                                                Pending Verification
-                                            </span>
-                                        @else
-                                            <span class="px-2 py-1 text-xs rounded-full {{ getStatusClass($booking->status) }}">
-                                                {{ getStatusText($booking->status) }}
-                                            </span>
-                                        @endif
-                                    </td>
-                                    <td class="px-4 py-3 whitespace-nowrap space-x-1">
-                                        <button class="btn-view view-btn text-xs px-2 py-1" data-booking-id="{{ $booking->booking_id }}">View</button>
-                                        <button class="btn-edit edit-btn {{ $booking->payment_status == 'pending_verification' ? 'opacity-50 cursor-not-allowed' : '' }} text-xs px-2 py-1" 
-                                                data-booking-id="{{ $booking->booking_id }}" 
-                                                {{ $booking->payment_status == 'pending_verification' ? 'disabled' : '' }}>
-                                            Edit
-                                        </button>
-                                    </td>
-                                </tr>
-                                @endif
-                            @endforeach
-                        @else
-                            <tr class="border-t">
-                                <td colspan="11" class="py-8 px-6 text-center text-gray-500">
-                                    <div class="flex flex-col items-center justify-center">
-                                        <svg class="w-16 h-16 text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002-2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-                                        </svg>
-                                        <h3 class="text-lg font-medium text-gray-300">No bookings found</h3>
-                                        <p class="mt-1 text-sm text-gray-500">There are currently no bookings to display.</p>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endif
+                                    @else
+                                        <span class="inline-flex items-center justify-center h-6 w-6 rounded-full bg-gray-700 text-gray-500" title="No Valid ID">
+                                            <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                        </span>
+                                    @endif
+                                    
+                                    @if($application->income_document_path)
+                                        <span class="inline-flex items-center justify-center h-6 w-6 rounded-full bg-green-900/30 text-green-400 border border-green-800/50" title="Income Document Uploaded">
+                                            <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            </svg>
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center justify-center h-6 w-6 rounded-full bg-gray-700 text-gray-500" title="No Income Document">
+                                            <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                        </span>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="btn-edit edit-btn" data-application-id="{{ $application->application_id }}" data-status="{{ $application->status }}">
+                                    <i class="fas fa-edit"></i> Update Status
+                                </button>
+                            </td>
+                        </tr>
+                        @endforeach
                     </tbody>
                 </table>
             </div>
@@ -529,15 +508,15 @@ function getPaymentStatusClass($status) {
     </div>
 </main>
 
-<!-- View Booking Details Modal -->
-<div id="view-booking-modal" class="modal-container">
+<!-- View Application Details Modal -->
+<div id="view-application-modal" class="modal-container">
     <div class="modal-content">
         <div class="flex justify-between items-center mb-6 pb-2 border-b border-gray-700 modal-header">
-            <h3 class="text-2xl font-bold text-gray-200">Booking Details</h3>
+            <h3 class="text-2xl font-bold text-gray-200">Application Details</h3>
             <button id="close-view-modal" class="text-gray-500 hover:text-gray-300 text-2xl p-2">&times;</button>
         </div>
-        <div id="booking-details-content" class="mb-6 modal-body">
-            <!-- Booking details will be loaded here -->
+        <div id="application-details-content" class="mb-6 modal-body">
+            <!-- Application details will be loaded here -->
         </div>
         <div class="flex justify-end pt-4 border-t border-gray-700 modal-footer">
             <button id="close-view-details" class="px-6 py-2 bg-gray-700 text-white rounded-md hover:bg-gray-600 transition duration-200">
@@ -547,31 +526,32 @@ function getPaymentStatusClass($status) {
     </div>
 </div>
 
-<!-- Edit Status Modal -->
+<!-- Edit Application Status Modal -->
 <div id="edit-status-modal" class="modal-container">
     <div class="modal-content">
         <div class="flex justify-between items-center mb-6 pb-2 border-b border-gray-700 modal-header">
-            <h3 class="text-2xl font-bold text-gray-200">Edit Booking Status</h3>
+            <h3 class="text-2xl font-bold text-gray-200">Edit Application Status</h3>
             <button id="close-edit-modal" class="text-gray-500 hover:text-gray-300 text-2xl p-2">&times;</button>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-6 modal-body">
             <div class="bg-gradient-to-br from-blue-900/30 to-indigo-900/30 p-6 rounded-xl shadow-sm border border-gray-700">
-                <h4 class="font-semibold text-xl text-gray-200 mb-4 pb-2 border-b border-gray-700">Booking Information</h4>
-                <div id="edit-booking-details" class="space-y-4">
-                    <!-- Booking details will be loaded here -->
+                <h4 class="font-semibold text-xl text-gray-200 mb-4 pb-2 border-b border-gray-700">Application Information</h4>
+                <div id="edit-application-details" class="space-y-4">
+                    <!-- Application details will be loaded here -->
                 </div>
             </div>
             <div class="bg-gradient-to-br from-gray-800/50 to-gray-800/30 p-6 rounded-xl shadow-sm border border-gray-700">
                 <h4 class="font-semibold text-xl text-gray-200 mb-4 pb-2 border-b border-gray-700">Update Status</h4>
                 <form id="edit-status-form">
-                    <input type="hidden" id="booking-id" name="booking_id">
+                    <input type="hidden" id="application-id" name="application_id">
                     <div class="mb-6">
                         <label class="block text-gray-300 text-sm font-medium mb-2" for="status">
                             Select New Status
                         </label>
                         <select id="status" name="status" class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white shadow-sm">
-                            <option value="reserved">Reserved</option>
-                            <option value="active">Active</option>
+                            <option value="pending">Pending</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
                         </select>
                     </div>
                     <div class="flex justify-end space-x-3 pt-4">
@@ -626,40 +606,35 @@ function getPaymentStatusClass($status) {
                 });
             }
             
-            // View button click handler
-            const viewButtons = document.querySelectorAll('.view-btn');
-        
-            viewButtons.forEach(button => {
-                button.addEventListener('click', function() {
-                    const bookingId = this.getAttribute('data-booking-id');
-                    
-                    // Show loading state
-                    document.getElementById('booking-details-content').innerHTML = '<p class="text-center py-4 text-gray-400">Loading booking details...</p>';
-                    const viewModal = document.getElementById('view-booking-modal');
-                    viewModal.classList.add('show');
-                    
-                    // Fetch booking details and display in modal
-                    fetch(`/owner/bookings/details/${bookingId}`)
-                        .then(response => {
-                            if (!response.ok) {
-                                throw new Error(`HTTP error! Status: ${response.status}`);
+            // Add global function to view application
+            window.viewApplication = function(applicationId) {
+                // Show loading state
+                document.getElementById('application-details-content').innerHTML = '<p class="text-center py-4 text-gray-400">Loading application details...</p>';
+                const viewModal = document.getElementById('view-application-modal');
+                viewModal.classList.add('show');
+                
+                // Fetch application details and display in modal
+                fetch(`/owner/applications/details/${applicationId}`)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! Status: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            if (!data.booking) {
+                                document.getElementById('application-details-content').innerHTML = '<p class="text-red-500 text-center py-4">No application data received.</p>';
+                                return;
                             }
-                            return response.json();
-                        })
-                        .then(data => {
-                            if (data.success) {
-                                if (!data.booking) {
-                                    document.getElementById('booking-details-content').innerHTML = '<p class="text-red-500 text-center py-4">No booking data received.</p>';
-                                    return;
-                                }
-                                
-                                document.getElementById('booking-details-content').innerHTML = `
+                            
+                            document.getElementById('application-details-content').innerHTML = `
 <div class="bg-gray-800/50 rounded-xl shadow-sm border border-gray-700 overflow-hidden">
     <div class="bg-gradient-to-r from-blue-900/30 to-indigo-900/30 px-6 py-4 border-b border-gray-700">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between">
             <div>
-                <h3 class="text-xl font-bold text-gray-200">Booking Details</h3>
-                <p class="text-sm text-gray-400 mt-1">Reference ID: ${bookingId}</p>
+                <h3 class="text-xl font-bold text-gray-200">Application Details</h3>
+                <p class="text-sm text-gray-400 mt-1">Application ID: ${applicationId}</p>
             </div>
             <div class="mt-3 md:mt-0">
                 <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${getStatusClass(data.booking.status)}">
@@ -707,7 +682,7 @@ function getPaymentStatusClass($status) {
                         </div>
                         <div class="ml-4">
                             <p class="text-sm text-gray-400">Phone Number</p>
-                            <p class="font-medium text-gray-200">${data.booking.booking_phone || data.booking.client_profile_phone || 'N/A'}</p>
+                            <p class="font-medium text-gray-200">${data.booking.client_profile_phone || 'N/A'}</p>
                         </div>
                     </div>
                 </div>
@@ -761,89 +736,107 @@ function getPaymentStatusClass($status) {
                             </svg>
                         </div>
                         <div class="ml-4">
-                            <p class="text-sm text-gray-400">Duration</p>
-                            <p class="font-medium text-gray-200">${getDurationText(data.booking.duration_months, data.booking.rental_type)}</p>
+                            <p class="text-sm text-gray-400">Number of Occupants</p>
+                            <p class="font-medium text-gray-200">${data.booking.number_of_occupants || 'N/A'}</p>
                         </div>
                     </div>
                 </div>
             </div>
             
-            <!-- Booking Summary -->
+            <!-- Application Documents -->
             <div class="lg:col-span-2 bg-gradient-to-br from-blue-900/20 to-indigo-900/20 rounded-lg p-5 border border-blue-800/30">
-                <h4 class="font-semibold text-lg text-gray-200 mb-4 pb-2 border-b border-blue-800/30">Booking Summary</h4>
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <h4 class="font-semibold text-lg text-gray-200 mb-4 pb-2 border-b border-blue-800/30">Application Documents</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Valid ID Document -->
+                    <div class="bg-gray-800/30 rounded-lg p-5 border border-gray-700">
+                        <h5 class="font-medium text-gray-200 mb-3">Valid ID</h5>
+                        ${data.booking.valid_id_path ? `
+                        <div class="mt-3">
+                            <img src="${data.booking.valid_id_path.startsWith('http') ? data.booking.valid_id_path : (data.booking.valid_id_path.startsWith('/storage/') ? data.booking.valid_id_path : (data.booking.valid_id_path.startsWith('storage/') ? '/' + data.booking.valid_id_path : '/storage/' + data.booking.valid_id_path))}" alt="Valid ID" class="w-full h-auto rounded-lg border border-gray-600 max-h-60 object-contain">
+                        </div>
+                        ` : `
+                        <p class="text-gray-400 text-sm">No valid ID uploaded</p>
+                        `}
+                    </div>
+                    
+                    <!-- Income Document -->
+                    <div class="bg-gray-800/30 rounded-lg p-5 border border-gray-700">
+                        <h5 class="font-medium text-gray-200 mb-3">Income Document</h5>
+                        <p class="text-sm text-gray-400 mb-2">Type: ${data.booking.income_document_type || 'N/A'}</p>
+                        ${data.booking.income_document_path ? `
+                        <div class="mt-3">
+                            <img src="${data.booking.income_document_path.startsWith('http') ? data.booking.income_document_path : (data.booking.income_document_path.startsWith('/storage/') ? data.booking.income_document_path : (data.booking.income_document_path.startsWith('storage/') ? '/' + data.booking.income_document_path : '/storage/' + data.booking.income_document_path))}" alt="Income Document" class="w-full h-auto rounded-lg border border-gray-600 max-h-60 object-contain">
+                        </div>
+                        ` : `
+                        <p class="text-gray-400 text-sm">No income document uploaded</p>
+                        `}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Application Summary -->
+            <div class="lg:col-span-2 bg-gradient-to-br from-blue-900/20 to-indigo-900/20 rounded-lg p-5 border border-blue-800/30">
+                <h4 class="font-semibold text-lg text-gray-200 mb-4 pb-2 border-b border-blue-800/30">Application Summary</h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="bg-gray-800/50 p-4 rounded-lg border border-gray-700 shadow-sm">
-                        <p class="text-sm text-gray-400">Total Amount</p>
-                        <p class="text-xl font-bold text-gray-200">₱${data.booking.total_amount ? parseFloat(data.booking.total_amount).toFixed(2) : '0.00'}</p>
+                        <p class="text-sm text-gray-400">Income Document Type</p>
+                        <p class="text-xl font-bold text-gray-200">${data.booking.income_document_type || 'N/A'}</p>
                     </div>
                     
                     <div class="bg-gray-800/50 p-4 rounded-lg border border-gray-700 shadow-sm">
-                        <p class="text-sm text-gray-400">Deposit Paid</p>
-                        <p class="text-xl font-bold text-green-400">₱${data.booking.deposit_amount ? parseFloat(data.booking.deposit_amount).toFixed(2) : '0.00'}</p>
-                    </div>
-                    
-                    <div class="bg-gray-800/50 p-4 rounded-lg border border-gray-700 shadow-sm">
-                        <p class="text-sm text-gray-400">Remaining Balance</p>
-                        <p class="text-xl font-bold text-amber-400">₱${data.booking.total_amount && data.booking.deposit_amount ? (parseFloat(data.booking.total_amount) - parseFloat(data.booking.deposit_amount)).toFixed(2) : '0.00'}</p>
-                    </div>
-                    
-                    <div class="bg-gray-800/50 p-4 rounded-lg border border-gray-700 shadow-sm">
-                        <p class="text-sm text-gray-400">Payment Status</p>
-                        <p class="text-lg font-bold ${getPaymentStatusClass(data.booking.payment_status)}">
-                            ${getPaymentStatusText(data.booking.payment_status)}
+                        <p class="text-sm text-gray-400">Status</p>
+                        <p class="text-xl font-bold ${getStatusClass(data.booking.status)}">
+                            ${getStatusText(data.booking.status)}
                         </p>
+                    </div>
+                    
+                    <div class="bg-gray-800/50 p-4 rounded-lg border border-gray-700 shadow-sm">
+                        <p class="text-sm text-gray-400">Created At</p>
+                        <p class="text-xl font-bold text-gray-200">${data.booking.created_at ? new Date(data.booking.created_at).toLocaleDateString() : 'N/A'}</p>
                     </div>
                 </div>
                 
                 <!-- Additional Information -->
                 <div class="mt-5 pt-5 border-t border-blue-800/30">
-                    <h5 class="font-medium text-gray-200 mb-3">Additional Information</h5>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <p class="text-sm text-gray-400">Special Requirements</p>
-                            <p class="font-medium text-gray-200">${data.booking.special_requirements || 'None specified'}</p>
-                        </div>
-                        
-                        <div>
-                            <p class="text-sm text-gray-400">Number of Guests</p>
-                            <p class="font-medium text-gray-200">${data.booking.number_of_guests || 'N/A'}</p>
-                        </div>
+                    <h5 class="font-medium text-gray-200 mb-3">Message to Landlord</h5>
+                    <div class="bg-gray-800/30 p-4 rounded-lg border border-gray-700">
+                        <p class="font-medium text-gray-200">${data.booking.message_to_landlord || 'No message provided'}</p>
                     </div>
-                    
-                    <!-- GCash Payment Details Button -->
-                    ${data.booking.payment_method === 'gcash' && data.booking.payment_status === 'pending_verification' ? `
-                    <div class="mt-5 pt-5 border-t border-blue-800/30">
-                            <a href="{{ route('owner.gcash.payments') }}" class="w-full bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-[1.02] flex items-center justify-center">
-                            <i class="fas fa-mobile-alt mr-2"></i> View GCash Payment Details
-                            </a>
-                    </div>
-                    ` : ''}
                 </div>
             </div>
         </div>
     </div>
 </div>
 `;
-                                
-                                // Add event listener for GCash details button if it exists
-                                const gcashButton = document.getElementById('view-gcash-details');
-                                if (gcashButton) {
-                                    gcashButton.addEventListener('click', function() {
-                                        // Close current modal
-                                        document.getElementById('view-booking-modal').classList.remove('show');
-                                        
-                                        // Show GCash modal with details
-                                        showGcashDetails(bookingId);
-                                    });
-                                }
-                            } else {
-                                document.getElementById('booking-details-content').innerHTML = `<p class="text-red-500 text-center py-4">Error loading booking details: ${data.message || 'Unknown error'}</p>`;
+                            
+                            // Add event listener for GCash details button if it exists
+                            const gcashButton = document.getElementById('view-gcash-details');
+                            if (gcashButton) {
+                                gcashButton.addEventListener('click', function() {
+                                    // Close current modal
+                                    document.getElementById('view-booking-modal').classList.remove('show');
+                                    
+                                    // Show GCash modal with details
+                                    showGcashDetails(applicationId);
+                                });
                             }
-                        })
-                        .catch(error => {
-                            console.error('Error fetching booking details:', error);
-                            document.getElementById('booking-details-content').innerHTML = `<p class="text-red-500 text-center py-4">An error occurred while loading the booking details: ${error.message || 'Unknown error'}</p>`;
-                        });
+                        } else {
+                            document.getElementById('application-details-content').innerHTML = `<p class="text-red-500 text-center py-4">Error loading application details: ${data.message || 'Unknown error'}</p>`;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching booking details:', error);
+                        document.getElementById('application-details-content').innerHTML = `<p class="text-red-500 text-center py-4">An error occurred while loading the application details: ${error.message || 'Unknown error'}</p>`;
+                    });
+            };
+            
+            // View button click handler
+            const viewButtons = document.querySelectorAll('.view-btn');
+        
+            viewButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const applicationId = this.getAttribute('data-application-id');
+                    viewApplication(applicationId);
                 });
             });
             
@@ -857,16 +850,16 @@ function getPaymentStatusClass($status) {
                         return;
                     }
 
-                    const bookingId = this.getAttribute('data-booking-id');
+                    const applicationId = this.getAttribute('data-application-id');
                     const row = this.closest('tr');
                     
                     // Show loading state
-                    document.getElementById('edit-booking-details').innerHTML = '<p class="text-center py-4 text-gray-400">Loading booking details...</p>';
+                    document.getElementById('edit-application-details').innerHTML = '<p class="text-center py-4 text-gray-400">Loading application details...</p>';
                     const editModal = document.getElementById('edit-status-modal');
                     editModal.classList.add('show');
                     
-                    // Fetch booking details and display in edit modal
-                    fetch(`/owner/bookings/details/${bookingId}`)
+                    // Fetch application details and display in edit modal
+                    fetch(`/owner/applications/details/${applicationId}`)
                         .then(response => {
                             if (!response.ok) {
                                 throw new Error(`HTTP error! Status: ${response.status}`);
@@ -876,16 +869,16 @@ function getPaymentStatusClass($status) {
                         .then(data => {
                             if (data.success) {
                                 if (!data.booking) {
-                                    document.getElementById('edit-booking-details').innerHTML = '<p class="text-red-500 text-center py-4">No booking data received.</p>';
+                                    document.getElementById('edit-application-details').innerHTML = '<p class="text-red-500 text-center py-4">No application data received.</p>';
                                     return;
                                 }
                                 
-                                document.getElementById('edit-booking-details').innerHTML = `
+                                document.getElementById('edit-application-details').innerHTML = `
                                     <div class="space-y-4">
                                         <div class="flex items-center justify-between p-4 bg-gray-800/50 border border-gray-700 rounded-xl shadow-sm hover:shadow-md transition-shadow">
                                             <div>
-                                                <p class="text-gray-400 text-sm font-medium">Booking ID</p>
-                                                <p class="font-semibold text-gray-200 text-lg">${bookingId}</p>
+                                                <p class="text-gray-400 text-sm font-medium">Application ID</p>
+                                                <p class="font-semibold text-gray-200 text-lg">${applicationId}</p>
                                             </div>
                                             <div class="bg-cyan-900/30 p-3 rounded-full">
                                                 <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -921,7 +914,7 @@ function getPaymentStatusClass($status) {
                                         <div class="flex items-center justify-between p-4 bg-gray-800/50 border border-gray-700 rounded-xl shadow-sm hover:shadow-md transition-shadow">
                                             <div>
                                                 <p class="text-gray-400 text-sm font-medium">Phone Number</p>
-                                                <p class="font-semibold text-gray-200 text-lg">${data.booking.booking_phone || data.booking.client_profile_phone || 'N/A'}</p>
+                                                <p class="font-semibold text-gray-200 text-lg">${data.booking.client_profile_phone || 'N/A'}</p>
                                             </div>
                                             <div class="bg-green-500/20 p-3 rounded-full border border-green-500/30">
                                                 <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -969,8 +962,8 @@ function getPaymentStatusClass($status) {
                                         
                                         <div class="flex items-center justify-between p-4 bg-gray-800/50 border border-gray-700 rounded-xl shadow-sm hover:shadow-md transition-shadow">
                                             <div>
-                                                <p class="text-gray-400 text-sm font-medium">Duration</p>
-                                                <p class="font-semibold text-gray-200 text-lg">${getDurationText(data.booking.duration_months, data.booking.rental_type)}</p>
+                                                <p class="text-gray-400 text-sm font-medium">Number of Occupants</p>
+                                                <p class="font-semibold text-gray-200 text-lg">${data.booking.number_of_occupants || 'N/A'}</p>
                                             </div>
                                             <div class="bg-pink-900/30 p-3 rounded-full">
                                                 <svg class="w-6 h-6 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -981,63 +974,41 @@ function getPaymentStatusClass($status) {
                                         
                                         <div class="flex items-center justify-between p-4 bg-gray-800/50 border border-gray-700 rounded-xl shadow-sm hover:shadow-md transition-shadow">
                                             <div>
+                                                <p class="text-gray-400 text-sm font-medium">Income Document Type</p>
+                                                <p class="font-semibold text-gray-200 text-lg">${data.booking.income_document_type || 'N/A'}</p>
+                                            </div>
+                                            <div class="bg-blue-900/30 p-3 rounded-full">
+                                                <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                                </svg>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="flex items-center justify-between p-4 bg-gray-800/50 border border-gray-700 rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                                            <div>
                                                 <p class="text-gray-400 text-sm font-medium">Current Status</p>
                                                 <p class="font-semibold text-gray-200 text-lg">${getStatusText(data.booking.status) || data.booking.status || 'N/A'}</p>
                                             </div>
-                                            <div class="flex items-center justify-center w-10 h-10 rounded-full ${getStatusClass(data.booking.status).includes('yellow') ? 'bg-yellow-900/30' : getStatusClass(data.booking.status).includes('teal') ? 'bg-teal-900/30' : getStatusClass(data.booking.status).includes('green') ? 'bg-green-900/30' : getStatusClass(data.booking.status).includes('blue') ? 'bg-blue-900/30' : getStatusClass(data.booking.status).includes('red') ? 'bg-red-900/30' : 'bg-gray-700'}">
-                                                <div class="w-4 h-4 rounded-full ${getStatusClass(data.booking.status).includes('yellow') ? 'bg-yellow-400' : getStatusClass(data.booking.status).includes('teal') ? 'bg-teal-400' : getStatusClass(data.booking.status).includes('green') ? 'bg-green-400' : getStatusClass(data.booking.status).includes('blue') ? 'bg-blue-400' : getStatusClass(data.booking.status).includes('red') ? 'bg-red-400' : getStatusClass(data.booking.status).includes('gray') ? 'bg-gray-400' : 'bg-gray-400'}"></div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="flex items-center justify-between p-4 bg-gray-800/50 border border-gray-700 rounded-xl shadow-sm hover:shadow-md transition-shadow">
-                                            <div>
-                                                <p class="text-gray-400 text-sm font-medium">Payment Status</p>
-                                                <p class="font-semibold text-gray-200 text-lg">${getPaymentStatusText(data.booking.payment_status) || data.booking.payment_status || 'N/A'}</p>
-                                            </div>
-                                            <div class="flex items-center justify-center w-10 h-10 rounded-full ${getPaymentStatusClass(data.booking.payment_status).includes('yellow') ? 'bg-yellow-900/30' : getPaymentStatusClass(data.booking.payment_status).includes('green') ? 'bg-green-900/30' : getPaymentStatusClass(data.booking.payment_status).includes('red') ? 'bg-red-900/30' : 'bg-gray-700'}">
-                                                <div class="w-4 h-4 rounded-full ${getPaymentStatusClass(data.booking.payment_status).includes('yellow') ? 'bg-yellow-400' : getPaymentStatusClass(data.booking.payment_status).includes('green') ? 'bg-green-400' : getPaymentStatusClass(data.booking.payment_status).includes('red') ? 'bg-red-400' : getPaymentStatusClass(data.booking.payment_status).includes('gray') ? 'bg-gray-400' : 'bg-gray-400'}"></div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="flex items-center justify-between p-4 bg-gray-800/50 border border-gray-700 rounded-xl shadow-sm hover:shadow-md transition-shadow">
-                                            <div>
-                                                <p class="text-gray-400 text-sm font-medium">Deposit Paid</p>
-                                                <p class="font-semibold text-gray-200 text-lg">₱${data.booking.deposit_amount ? parseFloat(data.booking.deposit_amount).toFixed(2) : '0.00'}</p>
-                                            </div>
-                                            <div class="bg-green-500/20 p-3 rounded-full border border-green-500/30">
-                                                <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                </svg>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="flex items-center justify-between p-4 bg-gray-800/50 border border-gray-700 rounded-xl shadow-sm hover:shadow-md transition-shadow">
-                                            <div>
-                                                <p class="text-gray-400 text-sm font-medium">Remaining Balance</p>
-                                                <p class="font-semibold text-gray-200 text-lg">₱${data.booking.total_amount && data.booking.deposit_amount ? (parseFloat(data.booking.total_amount) - parseFloat(data.booking.deposit_amount)).toFixed(2) : '0.00'}</p>
-                                            </div>
-                                            <div class="bg-amber-500/20 p-3 rounded-full border border-amber-500/30">
-                                                <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                </svg>
+                                            <div class="flex items-center justify-center w-10 h-10 rounded-full ${getStatusClass(data.booking.status).includes('yellow') ? 'bg-yellow-900/30' : getStatusClass(data.booking.status).includes('green') ? 'bg-green-900/30' : getStatusClass(data.booking.status).includes('red') ? 'bg-red-900/30' : 'bg-gray-700'}">
+                                                <div class="w-4 h-4 rounded-full ${getStatusClass(data.booking.status).includes('yellow') ? 'bg-yellow-400' : getStatusClass(data.booking.status).includes('green') ? 'bg-green-400' : getStatusClass(data.booking.status).includes('red') ? 'bg-red-400' : getStatusClass(data.booking.status).includes('gray') ? 'bg-gray-400' : 'bg-gray-400'}"></div>
                                             </div>
                                         </div>
                                     </div>
                                 `;
                                 
-                                // Set the booking ID in the form
-                                document.getElementById('booking-id').value = bookingId;
+                                // Set the application ID in the form
+                                document.getElementById('application-id').value = applicationId;
                                 
                                 // Set the current status in the dropdown
                                 const statusSelect = document.getElementById('status');
                                 statusSelect.value = data.booking.status;
                             } else {
-                                document.getElementById('edit-booking-details').innerHTML = `<p class="text-red-500 text-center py-4">Error loading booking details: ${data.message || 'Unknown error'}</p>`;
+                                document.getElementById('edit-application-details').innerHTML = `<p class="text-red-500 text-center py-4">Error loading application details: ${data.message || 'Unknown error'}</p>`;
                             }
                         })
                         .catch(error => {
                             console.error('Error fetching booking details:', error);
-                            document.getElementById('edit-booking-details').innerHTML = `<p class="text-red-500 text-center py-4">An error occurred while loading the booking details: ${error.message || 'Unknown error'}</p>`;
+                            document.getElementById('edit-application-details').innerHTML = `<p class="text-red-500 text-center py-4">An error occurred while loading the application details: ${error.message || 'Unknown error'}</p>`;
                         });
                 });
             });
@@ -1053,11 +1024,11 @@ function getPaymentStatusClass($status) {
             
             // Close view modal handlers
             document.getElementById('close-view-modal').addEventListener('click', function() {
-                document.getElementById('view-booking-modal').classList.remove('show');
+                document.getElementById('view-application-modal').classList.remove('show');
             });
             
             document.getElementById('close-view-details').addEventListener('click', function() {
-                document.getElementById('view-booking-modal').classList.remove('show');
+                document.getElementById('view-application-modal').classList.remove('show');
             });
             
             // Close GCash modal handlers
@@ -1076,7 +1047,7 @@ function getPaymentStatusClass($status) {
                 }
             });
             
-            document.getElementById('view-booking-modal').addEventListener('click', function(e) {
+            document.getElementById('view-application-modal').addEventListener('click', function(e) {
                 if (e.target === this) {
                     this.classList.remove('show');
                 }
@@ -1092,7 +1063,7 @@ function getPaymentStatusClass($status) {
             document.getElementById('edit-status-form').addEventListener('submit', function(e) {
                 e.preventDefault();
                 
-                const bookingId = document.getElementById('booking-id').value;
+                const applicationId = document.getElementById('application-id').value;
                 const newStatus = document.getElementById('status').value;
                 
                 // Show loading state on button
@@ -1105,7 +1076,7 @@ function getPaymentStatusClass($status) {
                 }
                 
                 // Send AJAX request to update status
-                fetch(`/owner/bookings/update/${bookingId}`, {
+                fetch(`/owner/applications/update/${applicationId}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1119,7 +1090,7 @@ function getPaymentStatusClass($status) {
                 .then(data => {
                     if (data.success) {
                         // Update the UI
-                        const row = document.querySelector(`tr[data-booking-id="${bookingId}"]`);
+                        const row = document.querySelector(`tr[data-application-id="${applicationId}"]`);
                         if (row) {
                             const statusBadge = row.querySelector('td:nth-child(10) span');
                             if (statusBadge) {
@@ -1127,8 +1098,8 @@ function getPaymentStatusClass($status) {
                                 statusBadge.className = 'px-2 py-1 text-xs rounded-full ' + getStatusClass(newStatus);
                             }
                             
-                            // If status is completed or cancelled, remove the row from the table
-                            if (newStatus === 'completed' || newStatus === 'cancelled') {
+                            // If status is approved or rejected, remove the row from the table
+                            if (newStatus === 'approved' || newStatus === 'rejected') {
                                 row.remove();
                             }
                         }
@@ -1172,7 +1143,7 @@ function getPaymentStatusClass($status) {
             // Helper functions for status display
             function getStatusText(status) {
                 var statusTexts = {
-                    'pending': 'Pending',
+                    'pending': 'Pending for Admin Review',
                     'reserved': 'Reserved',
                     'confirmed': 'Confirmed',
                     'active': 'Active',
@@ -1229,14 +1200,14 @@ function getPaymentStatusClass($status) {
             }
             
             // Function to show GCash details modal
-            function showGcashDetails(bookingId) {
+            function showGcashDetails(applicationId) {
                 // Show loading state
                 document.getElementById('gcash-details-content').innerHTML = '<p class="text-center py-4 text-gray-400">Loading GCash payment details...</p>';
                 const gcashModal = document.getElementById('gcash-modal');
                 gcashModal.classList.add('show');
                 
                 // Fetch GCash payment details
-                fetch(`/owner/bookings/details/${bookingId}`)
+                fetch(`/owner/applications/details/${applicationId}`)
                     .then(response => {
                         if (!response.ok) {
                             throw new Error(`HTTP error! Status: ${response.status}`);
@@ -1252,7 +1223,7 @@ function getPaymentStatusClass($status) {
                                         <div class="flex flex-col md:flex-row md:items-center md:justify-between">
                                             <div>
                                                 <h3 class="text-xl font-bold text-cyan-300">GCash Payment Details</h3>
-                                                <p class="text-sm text-gray-400 mt-1">Booking ID: ${bookingId}</p>
+                                                <p class="text-sm text-gray-400 mt-1">Application ID: ${applicationId}</p>
                                             </div>
                                             <div class="mt-3 md:mt-0">
                                                 <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-500/20 text-yellow-300 border border-yellow-500/30">
@@ -1335,8 +1306,6 @@ function getPaymentStatusClass($status) {
                                                     </div>
                                                 </div>
                                             </div>
-                                            
-                                    
                                         </div>
                                     </div>
                                 </div>
@@ -1345,14 +1314,14 @@ function getPaymentStatusClass($status) {
                             // Add event listeners for verify and reject buttons
                             document.getElementById('verify-payment-btn').addEventListener('click', function() {
                                 if (confirm('Are you sure you want to verify this payment?')) {
-                                    verifyPayment(bookingId);
+                                    verifyPayment(applicationId);
                                 }
                             });
                             
                             document.getElementById('reject-payment-btn').addEventListener('click', function() {
                                 const reason = prompt('Please provide a reason for rejecting this payment:');
                                 if (reason !== null && reason.trim() !== '') {
-                                    rejectPayment(bookingId, reason.trim());
+                                    rejectPayment(applicationId, reason.trim());
                                 } else if (reason !== null) {
                                     alert('A reason is required to reject the payment.');
                                 }
@@ -1368,7 +1337,7 @@ function getPaymentStatusClass($status) {
             }
             
             // Function to verify payment
-            function verifyPayment(bookingId) {
+            function verifyPayment(applicationId) {
                 // Show loading state on button
                 const verifyBtn = document.getElementById('verify-payment-btn');
                 const originalText = verifyBtn.innerHTML;
@@ -1376,7 +1345,7 @@ function getPaymentStatusClass($status) {
                 verifyBtn.disabled = true;
                 
                 // Send AJAX request to verify payment
-                fetch(`/owner/gcash-payments/verify/${bookingId}`, {
+                fetch(`/owner/gcash-payments/verify/${applicationId}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1398,7 +1367,7 @@ function getPaymentStatusClass($status) {
                         // Show success message
                         alert(data.message);
                         
-                        // Reload the page to update the booking status
+                        // Reload the page to update the application status
                         location.reload();
                     } else {
                         alert('Error verifying payment: ' + (data.message || 'Unknown error occurred'));
@@ -1418,7 +1387,7 @@ function getPaymentStatusClass($status) {
             }
             
             // Function to reject payment
-            function rejectPayment(bookingId, reason) {
+            function rejectPayment(applicationId, reason) {
                 // If reason wasn't provided through parameter, prompt for it
                 if (!reason || reason.trim() === '') {
                     reason = prompt('Please provide a reason for rejecting this payment:');
@@ -1436,7 +1405,7 @@ function getPaymentStatusClass($status) {
                 rejectBtn.disabled = true;
                 
                 // Send AJAX request to reject payment
-                fetch(`/owner/gcash-payments/reject/${bookingId}`, {
+                fetch(`/owner/gcash-payments/reject/${applicationId}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1461,7 +1430,7 @@ function getPaymentStatusClass($status) {
                         // Show success message
                         alert(data.message);
                         
-                        // Reload the page to update the booking status
+                        // Reload the page to update the application status
                         location.reload();
                     } else {
                         alert('Error rejecting payment: ' + (data.message || 'Unknown error occurred'));

@@ -5,88 +5,155 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="bg-gray-100 flex items-center justify-center h-screen">
-
-    <div class="w-full max-w-sm bg-white p-8 rounded-lg shadow-md">
-        <h2 class="text-2xl font-bold text-center mb-6">Login</h2>
-        
-        <!-- Display Error Messages -->
-        @if ($errors->any())
-            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-                <ul>
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-md mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-10">
+                <h1 class="text-4xl font-bold text-gray-800 mb-3">Welcome Back</h1>
+                <p class="text-lg text-gray-600">Sign in to your account</p>
             </div>
-        @endif
-
-        <!-- Display Success Messages -->
-        @if (session('success'))
-            <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
-                {{ session('success') }}
+            
+            <!-- Login Form -->
+            <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200">
+                <div class="p-1 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
+                
+                <form class="p-8" method="POST" action="{{ route('login') }}">
+                    @csrf
+                    
+                    <!-- Email -->
+                    <div class="mb-6">
+                        <label for="email" class="block text-gray-700 font-medium mb-2">Email Address</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-envelope text-gray-400"></i>
+                            </div>
+                            <input type="email" id="email" name="email" class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300" placeholder="you@example.com" required>
+                        </div>
+                    </div>
+                    
+                    <!-- Password -->
+                    <div class="mb-6">
+                        <label for="password" class="block text-gray-700 font-medium mb-2">Password</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-lock text-gray-400"></i>
+                            </div>
+                            <input type="password" id="password" name="password" class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300" placeholder="Enter your password" required>
+                        </div>
+                    </div>
+                    
+                    <!-- Remember Me & Forgot Password -->
+                    <div class="flex justify-between items-center mb-6">
+                        <label class="inline-flex items-center">
+                            <input type="checkbox" name="remember" class="rounded text-blue-600 focus:ring-blue-500">
+                            <span class="ml-2 text-gray-700">Remember me</span>
+                        </label>
+                        <a href="#" class="text-blue-500 hover:underline">Forgot password?</a>
+                    </div>
+                    
+                    <!-- Login Button -->
+                    <button type="submit" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:from-blue-600 hover:to-indigo-700 transition duration-300 transform hover:-translate-y-0.5 shadow-lg hover:shadow-xl">
+                        Sign In
+                    </button>
+                    
+                    <!-- Error Messages -->
+                    @if ($errors->any())
+                        <div class="mt-6 p-4 bg-red-50 text-red-700 rounded-lg">
+                            <ul class="list-disc list-inside">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+                </form>
             </div>
-        @endif
-
-        <!-- Display Error Messages -->
-        @if (session('error'))
-            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-                {{ session('error') }}
+            
+            <!-- Sign Up Link -->
+            <div class="text-center mt-8">
+                <p class="text-gray-600">
+                    Don't have an account? 
+                    <a href="#" onclick="showRoleModal()" class="text-blue-500 hover:underline font-medium">Sign up</a>
+                </p>
             </div>
-        @endif
-        
-        <!-- Email/Password Form -->
-        <form action="{{ url('/login') }}" method="POST" class="space-y-5">
-            @csrf
-            <div>
-                <label for="email" class="block text-gray-700 font-medium mb-2">Email</label>
-                <input type="email" name="email" id="email" placeholder="you@example.com" required
-                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-
-            <div>
-                <label for="password" class="block text-gray-700 font-medium mb-2">Password</label>
-                <input type="password" name="password" id="password" placeholder="Enter your password" required
-                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-
-            <div>
-                <button type="submit"
-                    class="w-full bg-blue-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-600 transition duration-300">
-                    Login
-                </button>
-            </div>
-        </form>
-
-        <!-- OR Separator -->
-        <div class="flex items-center justify-center mt-4 mb-4">
-            <span class="border-b w-1/4 border-gray-300"></span>
-            <span class="px-2 text-gray-500 text-sm">OR</span>
-            <span class="border-b w-1/4 border-gray-300"></span>
         </div>
-
-        <!-- Google Login -->
-        <div class="flex justify-center">
-            <a href="{{ route('auth.google') }}" 
-                class="flex items-center justify-center w-12 h-12 rounded-full border border-gray-300 hover:bg-gray-100 transition duration-300">
-                <!-- Google SVG Icon -->
-                <svg class="w-6 h-6" viewBox="0 0 533.5 544.3">
-                    <path fill="#4285F4" d="M533.5 278.4c0-17.7-1.6-35-4.7-51.7H272v97.9h146.9c-6.3 34.1-25.3 63-53.8 82.3v68.3h87c50.9-46.9 80.4-116 80.4-196.8z"/>
-                    <path fill="#34A853" d="M272 544.3c72.4 0 133-23.9 177-64.8l-87-68.3c-24.2 16.3-55.4 25.8-90 25.8-69 0-127.4-46.6-148.4-109.2H34v68.6c44.1 87 133.2 148 238 148z"/>
-                    <path fill="#FBBC05" d="M123.6 327.8c-10.7-31.5-10.7-65.7 0-97.2V161H34c-42 82-42 180 0 262l89.6-95.2z"/>
-                    <path fill="#EA4335" d="M272 107.3c37.1-.6 72.7 13.6 99.7 39.7l74.7-74.7C404.7 24 344 0 272 0 167.2 0 78.1 61 34 148l89.6 68.1c21-62.6 79.4-109.2 148.4-108.8z"/>
-                </svg>
-            </a>
+    </div>
+    
+    <!-- Role Selection Modal -->
+    <div id="roleModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200 max-w-md w-full mx-4">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">Select Your Role</h3>
+                    <button onclick="hideRoleModal()" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <p class="text-gray-600 mb-6">Please select your role to continue with registration</p>
+                
+                <!-- Role Selection Cards -->
+                <div class="space-y-4">
+                    <div class="bg-blue-50 rounded-xl p-4 border border-blue-200 cursor-pointer hover:bg-blue-100 transition duration-300" onclick="selectRole('landlord')">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-4">
+                                <i class="fas fa-user-tie text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-800">Landlord</h4>
+                                <p class="text-sm text-gray-600">Manage your properties and tenants</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-green-50 rounded-xl p-4 border border-green-200 cursor-pointer hover:bg-green-100 transition duration-300" onclick="selectRole('client')">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-4">
+                                <i class="fas fa-user text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-800">Tenant</h4>
+                                <p class="text-sm text-gray-600">Find and rent your perfect apartment</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-
-        <!-- Signup Link -->
-        <p class="text-sm text-center text-gray-500 mt-3">
-            Don't have an account? 
-            <a href="/register" class="text-blue-500 hover:underline">Sign up</a>
-        </p>
-
     </div>
 
+    <script>
+        // Show role selection modal
+        function showRoleModal() {
+            document.getElementById('roleModal').classList.remove('hidden');
+        }
+        
+        // Hide role selection modal
+        function hideRoleModal() {
+            document.getElementById('roleModal').classList.add('hidden');
+        }
+        
+        // Select role and redirect to appropriate registration page
+        function selectRole(role) {
+            hideRoleModal();
+            
+            if (role === 'landlord') {
+                window.location.href = `{{ route('landlord.register') }}`;
+            } else if (role === 'client') {
+                window.location.href = `{{ route('tenant.register') }}`;
+            }
+        }
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('roleModal');
+            if (event.target == modal) {
+                modal.classList.add('hidden');
+            }
+        }
+    </script>
 </body>
 </html>

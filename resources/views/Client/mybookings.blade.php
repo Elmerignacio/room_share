@@ -100,24 +100,13 @@
 
   <div class="p-6 flex-grow flex flex-col">
      <div class="mb-8">
-        <h1 class="text-3xl font-bold text-gray-800">My Bookings</h1>
+        <h1 class="text-3xl font-bold text-gray-800">My Rentals</h1>
         <p class="text-gray-600">Manage your property bookings and reservations</p>
     </div>
 
     <!-- Tabs -->
     <div class="border-b border-gray-200 mb-8">
-      <nav class="flex space-x-8">
-        <a href="{{ route('client.account') }}" class="py-4 px-1 {{ request()->routeIs('client.account') ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700 hover:border-gray-300' }} font-medium text-sm focus:outline-none">
-          Account
-        </a>
-        <a href="{{ route('client.bookings') }}" class="py-4 px-1 {{ request()->routeIs('client.bookings') ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700 hover:border-gray-300' }} font-medium text-sm focus:outline-none">
-          My Bookings
-        </a>
-        <a href="{{ route('client.inquiry') }}" class="py-4 px-1 {{ request()->routeIs('client.inquiry') ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700 hover:border-gray-300' }} font-medium text-sm focus:outline-none">
-          Inquiries
-        </a>
-
-      </nav>
+      <x-Client.navigation :pending-applications-count="$pendingApplicationsCount ?? 0" />
     </div>
 
     <!-- Container -->
@@ -470,7 +459,8 @@ document.addEventListener('DOMContentLoaded', function() {
             endDate.setDate(endDate.getDate() + parseInt(booking.duration_months));
             durationText = `${booking.duration_months} nights`;
           } else {
-            endDate.setMonth(endDate.getMonth() + parseInt(booking.duration_months));
+            // Fix: Include the move-in date as the first month by adding (duration_months - 1) months
+            endDate.setMonth(endDate.getMonth() + parseInt(booking.duration_months) - 1);
             durationText = `${booking.duration_months} months`;
           }
           
@@ -775,5 +765,3 @@ function openDeleteModal(bookingId) {
 function closeDeleteModal() {
   document.getElementById('delete-booking-modal').classList.add('hidden');
 }
-
-</script>

@@ -34,8 +34,8 @@
         <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-orange-500/30 hover:scale-[1.02]">
             <div class="flex justify-between items-start">
                 <div>
-                    <h3 class="text-gray-400 text-sm">Total Bookings</h3>
-                    <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-orange-400 to-red-500">{{ $totalBookings }}</p>
+                    <h3 class="text-gray-400 text-sm">Total Applications</h3>
+                    <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-orange-400 to-red-500">{{ $totalApplications }}</p>
                 </div>
                 <div class="p-3 rounded-lg bg-orange-500/10">
                     <svg class="w-6 h-6 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -95,9 +95,9 @@
 
     <!-- Additional Charts Section -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
-        <!-- Booking Status Distribution -->
+        <!-- Application Status Distribution -->
         <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl">
-            <h3 class="text-lg font-semibold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Booking Status Distribution</h3>
+            <h3 class="text-lg font-semibold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Application Status Distribution</h3>
             <div class="h-64 flex items-center justify-center">
                 <canvas id="statusChart"></canvas>
             </div>
@@ -112,14 +112,14 @@
         </div>
     </div>
 
-    <!-- Recent Bookings -->
+    <!-- Recent Applications -->
     <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl mt-8">
-        <h3 class="text-lg font-semibold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Recent Bookings</h3>
+        <h3 class="text-lg font-semibold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Recent Applications</h3>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-700">
                 <thead class="bg-gray-800/50">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Booking ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Application ID</th>
                         <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Property</th>
                         <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Client</th>
                         <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Owner</th>
@@ -129,32 +129,32 @@
                     </tr>
                 </thead>
                 <tbody class="bg-transparent divide-y divide-gray-700">
-                    @foreach($bookings->take(10) as $booking)
+                    @foreach($applications->take(10) as $application)
                     <tr class="hover:bg-cyan-900/20 transition-all duration-300">
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $booking->booking_id }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-200">{{ $booking->property_name }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $booking->client_name }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $booking->owner_name ?? 'N/A' }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $application->application_id }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-200">{{ $application->property_name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $application->client_name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $application->owner_name ?? 'N/A' }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                @if($booking->status == 'reserved' && $booking->payment_status == 'pending_verification') bg-orange-900/50 text-orange-300
-                                @elseif($booking->status == 'reserved' && $booking->payment_status == 'paid') bg-blue-900/50 text-blue-300
-                                @elseif($booking->status == 'active') bg-green-900/50 text-green-300
-                                @elseif($booking->status == 'completed') bg-purple-900/50 text-purple-300
-                                @elseif($booking->status == 'cancelled') bg-red-900/50 text-red-300
-                                @elseif($booking->status == 'rejected') bg-red-900/50 text-red-300
+                                @if($application->status == 'reserved' && $application->payment_status == 'pending payment') bg-orange-900/50 text-orange-300
+                                @elseif($application->status == 'reserved' && $application->payment_status == 'paid') bg-blue-900/50 text-blue-300
+                                @elseif($application->status == 'active') bg-green-900/50 text-green-300
+                                @elseif($application->status == 'completed') bg-purple-900/50 text-purple-300
+                                @elseif($application->status == 'cancelled') bg-red-900/50 text-red-300
+                                @elseif($application->status == 'rejected') bg-red-900/50 text-red-300
                                 @else bg-gray-700 text-gray-300 @endif">
-                                @if($booking->status == 'reserved' && $booking->payment_status == 'pending_verification')
+                                @if($application->status == 'reserved' && $application->payment_status == 'pending payment')
                                     Pending Verification
-                                @elseif($booking->status == 'reserved' && $booking->payment_status == 'paid')
+                                @elseif($application->status == 'reserved' && $application->payment_status == 'paid')
                                     Reserved
                                 @else
-                                    {{ ucfirst($booking->status) }}
+                                    {{ ucfirst($application->status) }}
                                 @endif
                             </span>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">₱{{ number_format($booking->total_amount, 2) }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ \Carbon\Carbon::parse($booking->created_at)->format('M d, Y') }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">₱{{ number_format($application->total_amount, 2) }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ \Carbon\Carbon::parse($application->created_at)->format('M d, Y') }}</td>
                     </tr>
                     @endforeach
                 </tbody>
@@ -190,10 +190,11 @@
     const occupancyLabels = occupancyData.map(item => item.property_name);
     const occupancyDataValues = occupancyData.map(item => item.occupancy_rate);
     
-    // Updated status data - removed pending, only showing pending verification and other statuses
+    // Updated status data to match what's calculated in the controller
     const statusData = [
-        statusDistribution.pending_verification,
+        statusDistribution.pending,
         statusDistribution.reserved,
+        statusDistribution.confirmed,
         statusDistribution.active,
         statusDistribution.completed,
         statusDistribution.cancelled,
@@ -297,29 +298,31 @@
         }
     });
 
-    // Booking Status Distribution Chart
+    // Application Status Distribution Chart
     const statusCtx = document.getElementById('statusChart').getContext('2d');
     const statusChart = new Chart(statusCtx, {
         type: 'pie',
         data: {
-            labels: ['Pending Verification', 'Reserved', 'Active', 'Completed', 'Cancelled', 'Rejected'],
+            labels: ['Pending', 'Reserved', 'Confirmed', 'Active', 'Completed', 'Cancelled', 'Rejected'],
             datasets: [{
                 data: statusData,
                 backgroundColor: [
-                    'rgba(255, 159, 64, 0.7)',      // Pending Verification - Orange
+                    'rgba(255, 159, 64, 0.7)',      // Pending - Orange
                     'rgba(54, 162, 235, 0.7)',      // Reserved - Blue
+                    'rgba(255, 205, 86, 0.7)',      // Confirmed - Yellow
                     'rgba(75, 192, 192, 0.7)',      // Active - Teal
                     'rgba(153, 102, 255, 0.7)',     // Completed - Purple
                     'rgba(255, 99, 132, 0.7)',      // Cancelled - Red
-                    'rgba(255, 99, 132, 0.7)'       // Rejected - Red
+                    'rgba(180, 180, 180, 0.7)'      // Rejected - Gray
                 ],
                 borderColor: [
                     'rgba(255, 159, 64, 1)',
                     'rgba(54, 162, 235, 1)',
+                    'rgba(255, 205, 86, 1)',
                     'rgba(75, 192, 192, 1)',
                     'rgba(153, 102, 255, 1)',
                     'rgba(255, 99, 132, 1)',
-                    'rgba(255, 99, 132, 1)'
+                    'rgba(180, 180, 180, 1)'
                 ],
                 borderWidth: 1
             }]

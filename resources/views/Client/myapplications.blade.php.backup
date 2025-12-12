@@ -1,0 +1,1887 @@
+<x-layout /> 
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<main class="flex-1 flex flex-col">
+  <x-Client.header :user="$user"/>
+
+  <div class="p-6 flex-grow flex flex-col">
+    <div class="mb-8">
+      <h1 class="text-3xl font-bold text-gray-800">My Applications</h1>
+      <p class="text-gray-600">Manage your property applications</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="border-b border-gray-200 mb-8">
+      <nav class="flex space-x-8">
+        <a href="{{ route('client.account') }}" class="py-4 px-1 {{ request()->routeIs('client.account') ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700 hover:border-gray-300' }} font-medium text-sm focus:outline-none">
+          Profile
+        </a>
+        <a href="{{ route('client.applications') }}" class="py-4 px-1 {{ request()->routeIs('client.applications') ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700 hover:border-gray-300' }} font-medium text-sm focus:outline-none">
+          My Applications
+        </a>
+        <a href="{{ route('client.bookings') }}" class="py-4 px-1 {{ request()->routeIs('client.bookings') ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700 hover:border-gray-300' }} font-medium text-sm focus:outline-none">
+          My Rentals
+        </a>
+        <a href="{{ route('client.payments') }}" class="py-4 px-1 {{ request()->routeIs('client.payments') ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700 hover:border-gray-300' }} font-medium text-sm focus:outline-none">
+          Payments & Receipts
+        </a>
+      </nav>
+    </div>
+
+    <!-- Container -->
+    <div class="bg-white rounded-lg shadow-md p-6 flex-grow">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold">My Applications</h2>
+        <a href="{{ route('client.findingapartment') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
+          Apply for New Apartment
+        </a>
+      </div>
+
+      @if($applications->count() > 0)
+        <div class="overflow-x-auto">
+          <table class="min-w-full bg-white">
+            <thead>
+              <tr class="bg-gray-100">
+                <th class="py-3 px-4 text-left">Application ID</th>
+                <th class="py-3 px-4 text-left">Property</th>
+                <th class="py-3 px-4 text-left">Move-in Date</th>
+                <th class="py-3 px-4 text-left">Occupants</th>
+                <th class="py-3 px-4 text-left">Duration</th>
+                <th class="py-3 px-4 text-left">Status</th>
+                <th class="py-3 px-4 text-left">Date Submitted</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach($applications as $application)
+                <tr class="border-b hover:bg-gray-50 cursor-pointer" 
+                  @if($application->status == 'approved' || $application->status == 'Approved')
+                    onclick="openContractModal('{{ $application->application_id }}')"
+                  @else
+                    onclick="openApplicationDetailsModal('{{ $application->application_id }}')"
+                  @endif
+                >
+                  <td class="py-3 px-4">{{ $application->application_id }}</td>
+                  <td class="py-3 px-4">
+                    <div class="font-medium">{{ $application->property_name ?? 'N/A' }}</div>
+                    <div class="text-sm text-gray-500">{{ $application->property_location ?? 'N/A' }}</div>
+                  </td>
+                  <td class="py-3 px-4">{{ $application->move_in_date ? \Carbon\Carbon::parse($application->move_in_date)->format('M d, Y') : 'N/A' }}</td>
+                  <td class="py-3 px-4">{{ $application->number_of_occupants }}</td>
+                  <td class="py-3 px-4">{{ $application->contract_duration ? $application->contract_duration . ' months' : 'N/A' }}</td>
+                  <td class="py-3 px-4">
+                    @if($application->status == 'pending' || $application->status == 'Pending for Admin Review')
+                      <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Pending for Admin Review</span>
+                    @elseif($application->status == 'approved' || $application->status == 'Approved')
+                      <div class="flex items-center space-x-2">
+                        <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Approved</span>
+                        <button onclick="event.stopPropagation(); openContractModal('{{ $application->application_id }}')" class="text-blue-600 hover:text-blue-800 text-xs font-medium">
+                          View Contract
+                        </button>
+                      </div>
+                    @elseif($application->status == 'rejected')
+                      <span class="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">Rejected</span>
+                    @elseif($application->status == 'returned' || $application->status == 'Returned – Incomplete Requirements')
+                      <div class="flex items-center space-x-2">
+                        <span class="px-2 py-1 text-xs rounded-full bg-orange-100 text-orange-800">Returned – Incomplete Requirements</span>
+                        <button onclick="event.stopPropagation(); openEditModal('{{ $application->application_id }}')" class="text-blue-600 hover:text-blue-800 text-xs font-medium">
+                          Edit Application
+                        </button>
+                      </div>
+                    @elseif($application->status == 'For Landlord Review')
+                      <span class="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">For Landlord Review</span>
+                    @elseif($application->status == 'Contract Accepted')
+                      <span class="px-2 py-1 text-xs rounded-full bg-purple-100 text-purple-800">Contract Accepted - Awaiting Payment</span>
+                    @elseif($application->status == 'Active Tenant')
+                      <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Active Tenant</span>
+                    @else
+                      <span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-800">{{ ucfirst($application->status) }}</span>
+                    @endif
+                  </td>
+                  <td class="py-3 px-4">{{ $application->created_at ? \Carbon\Carbon::parse($application->created_at)->format('M d, Y') : 'N/A' }}</td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+      @else
+        <div class="text-center py-12">
+          <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <h3 class="mt-2 text-sm font-medium text-gray-900">No applications</h3>
+          <p class="mt-1 text-sm text-gray-500">Get started by applying for an apartment.</p>
+          <div class="mt-6">
+            <a href="{{ route('client.findingapartment') }}" class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none">
+              Browse Apartments
+            </a>
+          </div>
+        </div>
+      @endif
+    </div>
+  </div>
+</main>
+
+<!-- Application Details Modal -->
+<div id="applicationDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden overflow-y-auto py-4">
+  <div class="bg-white rounded-2xl shadow-xl overflow-hidden max-w-4xl w-full mx-4 my-auto max-h-[90vh] overflow-y-auto">
+    <div class="p-1 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
+    
+    <div class="p-8">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-2xl font-bold text-gray-800" id="detailsModalTitle">Application Details</h3>
+        <button onclick="closeApplicationDetailsModal()" class="text-gray-500 hover:text-gray-700">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      
+      <div id="applicationDetailsContent" class="space-y-6">
+        <!-- Property Information -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">1</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Property Information</h4>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Property Name</label>
+              <p id="detailsPropertyName" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Location</label>
+              <p id="detailsPropertyLocation" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Application Details -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">2</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Application Details</h4>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Application ID</label>
+              <p id="detailsApplicationId" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Move-in Date</label>
+              <p id="detailsMoveInDate" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Number of Occupants</label>
+              <p id="detailsNumberOfOccupants" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Contract Duration</label>
+              <p id="detailsContractDuration" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Message to Landlord</label>
+              <p id="detailsMessageToLandlord" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg whitespace-pre-wrap"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Status</label>
+              <p id="detailsStatus" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Date Submitted</label>
+              <p id="detailsDateSubmitted" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Document Uploads -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">3</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Document Uploads</h4>
+            </div>
+          </div>
+          
+          <div class="space-y-6 bg-gray-50 p-4 rounded-lg">
+            <!-- Valid ID -->
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Valid ID</label>
+              <div id="detailsValidIdContainer" class="hidden">
+                <a id="detailsValidIdLink" target="_blank" class="text-blue-600 hover:text-blue-800">
+                  <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 w-full text-center">
+                    <img id="detailsValidIdImage" src="" alt="Valid ID" class="max-h-48 mx-auto">
+                  </div>
+                </a>
+                <p class="mt-2 text-center text-sm text-gray-600" id="detailsValidIdName"></p>
+              </div>
+              <div id="detailsValidIdPlaceholder" class="hidden border-2 border-dashed border-gray-300 rounded-lg p-4 w-full text-center">
+                <i class="fas fa-id-card text-3xl text-gray-400 mb-2"></i>
+                <p class="text-gray-600">No Valid ID uploaded</p>
+              </div>
+            </div>
+            
+            <!-- Income Document -->
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Income Document</label>
+              <div id="detailsIncomeDocumentContainer" class="hidden">
+                <a id="detailsIncomeDocumentLink" target="_blank" class="text-blue-600 hover:text-blue-800">
+                  <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 w-full text-center">
+                    <img id="detailsIncomeDocumentImage" src="" alt="Income Document" class="max-h-48 mx-auto">
+                  </div>
+                </a>
+                <p class="mt-2 text-center text-sm text-gray-600" id="detailsIncomeDocumentName"></p>
+                <p class="mt-1 text-center text-sm text-gray-500" id="detailsIncomeDocumentType"></p>
+              </div>
+              <div id="detailsIncomeDocumentPlaceholder" class="hidden border-2 border-dashed border-gray-300 rounded-lg p-4 w-full text-center">
+                <i class="fas fa-file-alt text-3xl text-gray-400 mb-2"></i>
+                <p class="text-gray-600">No Income Document uploaded</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Return Notes (only shown when application is returned) -->
+        <div id="detailsReturnNotesContainer" class="mb-6 hidden">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">!</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Return Notes</h4>
+              <p class="text-gray-600 text-sm">Reason for return - please address these issues</p>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-orange-50 p-4 rounded-lg border border-orange-200">
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Administrator Notes</label>
+              <div id="detailsReturnNotesContent" class="w-full px-4 py-3 bg-white border border-orange-300 rounded-lg text-gray-700 whitespace-pre-wrap"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Application Modal -->
+<div id="editApplicationModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden overflow-y-auto py-4">
+  <div class="bg-white rounded-2xl shadow-xl overflow-hidden max-w-3xl w-full mx-4 my-auto max-h-[90vh] overflow-y-auto">
+    <div class="p-1 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
+    
+    <div class="p-8">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-2xl font-bold text-gray-800" id="modal-title">Edit Application</h3>
+        <button onclick="closeEditModal()" class="text-gray-500 hover:text-gray-700">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      
+      <form id="editApplicationForm" method="POST" enctype="multipart/form-data" class="space-y-6">
+        @csrf
+        @method('POST')
+        <input type="hidden" id="editApplicationId" name="application_id">
+        
+        <!-- Success Message -->
+        <div id="editSuccessMessage" class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
+          <strong class="font-bold">Success! </strong>
+          <span class="block sm:inline">Your application has been updated successfully!</span>
+        </div>
+        
+        <!-- Error Message -->
+        <div id="editErrorMessage" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+          <strong class="font-bold">Error! </strong>
+          <span class="block sm:inline" id="editErrorMessageText">There was an error updating your application.</span>
+        </div>
+        
+        <!-- Validation Errors -->
+        <div id="editValidationErrors" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+          <strong class="font-bold">Whoops! </strong>
+          <span class="block sm:inline">Please correct the errors below.</span>
+          <ul class="list-disc list-inside mt-2" id="editValidationErrorList">
+          </ul>
+        </div>
+        
+        <!-- Property Information -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">1</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Property Information</h4>
+              <p class="text-gray-600 text-sm">Property details for your application</p>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Property Name</label>
+              <p id="editPropertyName" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Location</label>
+              <p id="editPropertyLocation" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300"></p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Return Notes (only shown when application is returned) -->
+        <div id="returnNotesSection" class="mb-6 hidden">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">!</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Return Notes</h4>
+              <p class="text-gray-600 text-sm">Reason for return - please address these issues</p>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-orange-50 p-4 rounded-lg border border-orange-200">
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Administrator Notes</label>
+              <div id="returnNotesContent" class="w-full px-4 py-3 bg-white border border-orange-300 rounded-lg text-gray-700 whitespace-pre-wrap"></div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Application Details -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">2</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Application Details</h4>
+              <p class="text-gray-600 text-sm">Update your application information</p>
+            </div>
+          </div>
+          
+          <div class="space-y-4">
+            <!-- Move-in Date -->
+            <div>
+              <label for="editMoveInDate" class="block text-gray-700 font-medium mb-2">Desired Move-in Date (required)</label>
+              <input type="date" name="move_in_date" id="editMoveInDate" 
+                     class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300" required>
+            </div>
+            
+            <!-- Number of Occupants -->
+            <div>
+              <label for="editNumberOfOccupants" class="block text-gray-700 font-medium mb-2">Number of Occupants (required)</label>
+              <div class="mt-2">
+                <div class="relative">
+                  <input type="number" id="editNumberOfOccupants" name="number_of_occupants" min="1" max="10" 
+                         class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300 pr-12" 
+                         placeholder="Enter number of occupants (1-10)" required>
+                  <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-500">
+                    people
+                  </div>
+                </div>
+                <p class="mt-1 text-sm text-gray-500">Enter the number of people who will be living in the property (1-10)</p>
+              </div>
+            </div>
+            
+            <!-- Contract Duration -->
+            <div>
+              <label for="editContractDuration" class="block text-gray-700 font-medium mb-2">Contract Duration (required)</label>
+              <div class="mt-2">
+                <div class="relative">
+                  <input type="number" id="editContractDuration" name="contract_duration" min="1" max="60" 
+                         class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300 pr-12" 
+                         placeholder="Enter number of months (1-60)" required>
+                  <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-500">
+                    months
+                  </div>
+                </div>
+                <p class="mt-1 text-sm text-gray-500">Enter the number of months you plan to stay (1-60 months)</p>
+              </div>
+            </div>
+            
+            <!-- Message to Landlord -->
+            <div>
+              <label for="editMessageToLandlord" class="block text-gray-700 font-medium mb-2">Message to Landlord (optional)</label>
+              <textarea id="editMessageToLandlord" name="message_to_landlord" placeholder="Write your message here..." rows="4" 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300"></textarea>
+              <p class="mt-1 text-sm text-gray-500">Include any additional information or special requests for the landlord.</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Document Uploads -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">3</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Document Uploads</h4>
+              <p class="text-gray-600 text-sm">Upload required documents</p>
+            </div>
+          </div>
+          
+          <div class="space-y-6">
+            <!-- Valid ID -->
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Valid ID (required)</label>
+              <div id="currentValidIdContainer" class="mb-3 hidden">
+                <div class="flex items-center justify-between bg-blue-50 p-3 rounded-lg mb-3">
+                  <div>
+                    <p class="text-sm text-gray-700">Current file: <span id="currentValidIdName" class="font-medium"></span></p>
+                  </div>
+                  <a id="currentValidIdLink" target="_blank" class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                    View
+                  </a>
+                </div>
+                <!-- Image preview for Valid ID -->
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 w-full text-center mb-3">
+                  <img id="currentValidIdPreview" src="" alt="Valid ID Preview" class="max-h-48 mx-auto hidden">
+                </div>
+              </div>
+              <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 w-full text-center cursor-pointer hover:border-blue-400 transition duration-300">
+                <i class="fas fa-id-card text-3xl text-gray-400 mb-2"></i>
+                <p class="text-gray-600">Drag & drop your ID here or <span class="text-blue-500">browse files</span></p>
+                <p class="text-sm text-gray-500 mt-1">JPG, PNG, or PDF (Max 5MB)</p>
+                <input id="editValidId" name="valid_id" type="file" class="hidden" accept="image/*,application/pdf">
+              </div>
+            </div>
+            
+            <!-- Income Document -->
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Income Document (optional)</label>
+              <div id="currentIncomeDocumentContainer" class="mb-3 hidden">
+                <div class="flex items-center justify-between bg-blue-50 p-3 rounded-lg mb-3">
+                  <div>
+                    <p class="text-sm text-gray-700">Current file: <span id="currentIncomeDocumentName" class="font-medium"></span></p>
+                  </div>
+                  <a id="currentIncomeDocumentLink" target="_blank" class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                    View
+                  </a>
+                </div>
+                <!-- Image preview for Income Document -->
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 w-full text-center mb-3">
+                  <img id="currentIncomeDocumentPreview" src="" alt="Income Document Preview" class="max-h-48 mx-auto hidden">
+                </div>
+              </div>
+              <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 w-full text-center cursor-pointer hover:border-blue-400 transition duration-300">
+                <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                <p class="text-gray-600">Drag & drop your file here or <span class="text-blue-500">browse files</span></p>
+                <p class="text-sm text-gray-500 mt-1">JPG, PNG, or PDF (Max 5MB)</p>
+                <input id="editIncomeDocument" name="income_document" type="file" class="hidden" accept="image/*,application/pdf">
+              </div>
+              
+              <!-- Income Document Type -->
+              <div class="mt-4">
+                <label for="editIncomeDocumentType" class="block text-gray-700 font-medium mb-2">Income Document Type</label>
+                <div class="flex space-x-4">
+                  <label class="inline-flex items-center">
+                    <input type="radio" class="form-radio text-blue-600" name="income_document_type" value="payslip">
+                    <span class="ml-2">Payslip</span>
+                  </label>
+                  <label class="inline-flex items-center">
+                    <input type="radio" class="form-radio text-blue-600" name="income_document_type" value="coe">
+                    <span class="ml-2">COE</span>
+                  </label>
+                  <label class="inline-flex items-center">
+                    <input type="radio" class="form-radio text-blue-600" name="income_document_type" value="bank_statement">
+                    <span class="ml-2">Bank Statement</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" onclick="closeEditModal()" class="px-6 py-3 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition duration-300">
+            Cancel
+          </button>
+          <button type="button" onclick="submitEditForm()" class="px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-medium rounded-lg hover:from-blue-600 hover:to-indigo-700 transition duration-300 transform hover:-translate-y-0.5 shadow-lg hover:shadow-xl">
+            Update Application
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Contract Modal -->
+<div id="contractModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden overflow-y-auto py-4">
+  <div class="bg-white rounded-2xl shadow-xl overflow-hidden max-w-4xl w-full mx-4 my-auto max-h-[90vh] overflow-y-auto">
+    <div class="p-1 bg-gradient-to-r from-green-500 to-teal-600"></div>
+    
+    <div class="p-8">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-2xl font-bold text-gray-800">Rental Agreement Contract</h3>
+        <button onclick="closeContractModal()" class="text-gray-500 hover:text-gray-700">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      
+      <div id="contractContent" class="space-y-6">
+        <!-- Property Information -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">1</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Property Information</h4>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Property Name</label>
+                <p id="contractPropertyName" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Location</label>
+                <p id="contractPropertyLocation" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Contract Terms -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">2</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Contract Terms</h4>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Move-in Date</label>
+                <p id="contractMoveInDate" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Contract Duration</label>
+                <p id="contractDuration" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Number of Occupants</label>
+                <p id="contractOccupants" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Monthly Rent</label>
+              <p id="contractMonthlyRent" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold text-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Security Deposit</label>
+              <p id="contractSecurityDeposit" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold text-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Reservation Fee (15%)</label>
+              <p id="contractReservationFee" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold text-lg"></p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Terms and Conditions -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">3</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Terms and Conditions</h4>
+            </div>
+          </div>
+          
+          <div class="bg-gray-50 p-4 rounded-lg">
+            <div class="prose max-w-none">
+              <h5 class="font-semibold text-gray-800">General Terms</h5>
+              <ul class="list-disc list-inside space-y-2 text-gray-700">
+                <li>This agreement is made between the landlord and tenant for the rental of the described property.</li>
+                <li>The tenant agrees to occupy the property for residential purposes only.</li>
+                <li>The tenant agrees to maintain the property in a clean and tidy condition.</li>
+                <li>No alterations or improvements may be made without the landlord's written consent.</li>
+                <li>All keys and security devices must be returned upon termination of the lease.</li>
+              </ul>
+              
+              <h5 class="font-semibold text-gray-800 mt-4">Payment Terms</h5>
+              <ul class="list-disc list-inside space-y-2 text-gray-700">
+                <li>Rent is due on the 1st day of each month.</li>
+                <li>Late payments will incur a penalty of 5% per month.</li>
+                <li>Security deposit will be refunded within 30 days after move-out, less any deductions.</li>
+                <li>Tenant is responsible for all utilities unless otherwise specified.</li>
+              </ul>
+              
+              <h5 class="font-semibold text-gray-800 mt-4">Termination</h5>
+              <ul class="list-disc list-inside space-y-2 text-gray-700">
+                <li>This lease may be terminated by either party with 30 days written notice.</li>
+                <li>Landlord may terminate with immediate notice for non-payment of rent or violation of terms.</li>
+                <li>Tenant may terminate early with 60 days notice and payment of one month's rent as penalty.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Acceptance and Payment -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">4</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Acceptance and Payment</h4>
+            </div>
+          </div>
+          
+          <div class="bg-gray-50 p-4 rounded-lg">
+            <div class="space-y-4">
+              <div class="flex items-start">
+                <input type="checkbox" id="acceptTerms" class="mt-1 mr-3">
+                <label for="acceptTerms" class="text-gray-700">I have read and agree to the terms and conditions outlined above. I understand my obligations as a tenant and agree to abide by all rules and regulations.</label>
+              </div>
+              
+              <div id="paymentSection" class="hidden">
+                <div class="border-t border-gray-300 pt-4 mt-4">
+                  <h5 class="font-semibold text-gray-800 mb-3">Payment Details</h5>
+                  
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <label class="block text-gray-700 font-medium mb-2">Security Deposit</label>
+                      <p id="paymentSecurityDeposit" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold"></p>
+                    </div>
+                    
+                    <div>
+                      <label class="block text-gray-700 font-medium mb-2">First Month's Rent</label>
+                      <p id="paymentFirstMonthRent" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold"></p>
+                    </div>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-2">Reservation Fee (15%)</label>
+                    <p id="paymentReservationFee" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold"></p>
+                    <p class="text-sm text-gray-600 mt-1">This fee is required to secure your reservation for future move-in dates.</p>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-2">Total Amount Due</label>
+                    <p id="paymentTotalAmount" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold text-lg"></p>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-2">Payment Method</label>
+                    <div class="flex space-x-4">
+                      <label class="inline-flex items-center">
+                        <input type="radio" name="paymentMethod" value="gcash" class="form-radio text-green-600" checked>
+                        <span class="ml-2">GCash</span>
+                      </label>
+                      <label class="inline-flex items-center">
+                        <input type="radio" name="paymentMethod" value="bank_transfer" class="form-radio text-green-600">
+                        <span class="ml-2">Bank Transfer</span>
+                      </label>
+                    </div>
+                  </div>
+                  
+                  <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                    <h6 class="font-semibold text-blue-800 mb-2">GCash Payment Instructions</h6>
+                    <p class="text-blue-700 text-sm">Please send your payment to the following GCash account:</p>
+                    <p id="ownerGcashName" class="text-blue-900 font-bold text-lg mt-1">N/A</p>
+                    <p id="ownerGcashNumber" class="text-blue-900 font-bold text-lg mt-1">N/A</p>
+                    <div id="gcashQrContainer" class="mt-2 hidden">
+                      <img id="ownerGcashQrCode" src="" alt="GCash QR Code" class="w-32 h-32 mx-auto">
+                    </div>
+                    <p id="noQrCodeMessage" class="text-blue-700 text-sm mt-2 hidden">No QR code available</p>
+                    <p class="text-blue-700 text-sm mt-2">After payment, please upload your receipt below.</p>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-2">GCash Reference Number</label>
+                    <input type="text" id="gcashReferenceNumber" name="gcash_reference_number" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter your GCash reference number">
+                    <p class="text-sm text-gray-500 mt-1">Enter the reference number from your GCash transaction</p>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-2">Upload Payment Receipt</label>
+                    <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 w-full text-center cursor-pointer hover:border-green-400 transition duration-300">
+                      <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                      <p class="text-gray-600">Drag & drop your receipt here or <span class="text-green-500">browse files</span></p>
+                      <p class="text-sm text-gray-500 mt-1">JPG, PNG, or PDF (Max 5MB)</p>
+                      <input id="paymentReceipt" name="payment_receipt" type="file" class="hidden" accept="image/*,application/pdf">
+                    </div>
+                  </div>
+                  
+                  <div id="contractSuccessMessage" class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">
+                    <strong class="font-bold">Success! </strong>
+                    <span class="block sm:inline">Your contract has been accepted and payment processed successfully!</span>
+                  </div>
+                  
+                  <div id="contractErrorMessage" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+                    <strong class="font-bold">Error! </strong>
+                    <span class="block sm:inline" id="contractErrorMessageText">There was an error processing your payment.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" onclick="closeContractModal()" class="px-6 py-3 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition duration-300">
+            Cancel
+          </button>
+          <button id="acceptContractBtn" type="button" onclick="acceptContract()" class="px-6 py-3 bg-gradient-to-r from-green-500 to-teal-600 text-white font-medium rounded-lg hover:from-green-600 hover:to-teal-700 transition duration-300 transform hover:-translate-y-0.5 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
+            Accept Contract
+          </button>
+          <button id="payNowBtn" type="button" onclick="submitPayment()" class="hidden px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-medium rounded-lg hover:from-blue-600 hover:to-indigo-700 transition duration-300 transform hover:-translate-y-0.5 shadow-lg hover:shadow-xl">
+            Pay Now
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- E-Signature Modal -->
+<div id="eSignatureModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden overflow-y-auto py-4">
+  <div class="bg-white rounded-2xl shadow-xl overflow-hidden max-w-4xl w-full mx-4 my-auto max-h-[90vh] overflow-y-auto">
+    <div class="p-1 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
+    
+    <div class="p-8">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-2xl font-bold text-gray-800">E-Signature for Rental Agreement</h3>
+        <button onclick="closeESignatureModal()" class="text-gray-500 hover:text-gray-700">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      
+      <div id="eSignatureContent" class="space-y-6">
+        <!-- Property Information -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">1</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Property Information</h4>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Property Name</label>
+                <p id="eSignPropertyName" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Location</label>
+                <p id="eSignPropertyLocation" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Contract Terms -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">2</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Contract Terms</h4>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Move-in Date</label>
+                <p id="eSignMoveInDate" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Contract Duration</label>
+                <p id="eSignDuration" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Number of Occupants</label>
+                <p id="eSignOccupants" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Monthly Rent</label>
+              <p id="eSignMonthlyRent" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold text-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Security Deposit</label>
+              <p id="eSignSecurityDeposit" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold text-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Reservation Fee (15%)</label>
+              <p id="eSignReservationFee" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold text-lg"></p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Payment Status -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">3</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Payment Status</h4>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Payment Status</label>
+                <p id="eSignPaymentStatus" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg font-bold text-green-600"></p>
+              </div>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Payment Date</label>
+                <p id="eSignPaymentDate" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+              </div>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">GCash Reference Number</label>
+              <p id="eSignGcashRefNumber" class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg"></p>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Payment Receipt</label>
+              <div id="eSignReceiptContainer" class="border-2 border-dashed border-gray-300 rounded-lg p-4 w-full text-center">
+                <img id="eSignReceiptImage" src="" alt="Payment Receipt" class="max-h-64 mx-auto">
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Terms and Conditions -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">4</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Terms and Conditions</h4>
+            </div>
+          </div>
+          
+          <div class="bg-gray-50 p-4 rounded-lg">
+            <div class="prose max-w-none">
+              <h5 class="font-semibold text-gray-800">General Terms</h5>
+              <ul class="list-disc list-inside space-y-2 text-gray-700">
+                <li>This agreement is made between the landlord and tenant for the rental of the described property.</li>
+                <li>The tenant agrees to occupy the property for residential purposes only.</li>
+                <li>The tenant agrees to maintain the property in a clean and tidy condition.</li>
+                <li>No alterations or improvements may be made without the landlord's written consent.</li>
+                <li>All keys and security devices must be returned upon termination of the lease.</li>
+              </ul>
+              
+              <h5 class="font-semibold text-gray-800 mt-4">Payment Terms</h5>
+              <ul class="list-disc list-inside space-y-2 text-gray-700">
+                <li>Rent is due on the 1st day of each month.</li>
+                <li>Late payments will incur a penalty of 5% per month.</li>
+                <li>Security deposit will be refunded within 30 days after move-out, less any deductions.</li>
+                <li>Tenant is responsible for all utilities unless otherwise specified.</li>
+              </ul>
+              
+              <h5 class="font-semibold text-gray-800 mt-4">Termination</h5>
+              <ul class="list-disc list-inside space-y-2 text-gray-700">
+                <li>This lease may be terminated by either party with 30 days written notice.</li>
+                <li>Landlord may terminate with immediate notice for non-payment of rent or violation of terms.</li>
+                <li>Tenant may terminate early with 60 days notice and payment of one month's rent as penalty.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        
+        <!-- E-Signature Section -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">5</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">E-Signature</h4>
+            </div>
+          </div>
+          
+          <div class="bg-gray-50 p-4 rounded-lg">
+            <div class="space-y-4">
+              <div class="flex items-start">
+                <input type="checkbox" id="eSignAcceptTerms" class="mt-1 mr-3">
+                <label for="eSignAcceptTerms" class="text-gray-700">I have read and agree to the terms and conditions outlined above. I understand my obligations as a tenant and agree to abide by all rules and regulations. I confirm that the payment has been made and verified by the admin.</label>
+              </div>
+              
+              <div id="eSignSuccessMessage" class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">
+                <strong class="font-bold">Success! </strong>
+                <span class="block sm:inline">Your contract has been e-signed successfully!</span>
+              </div>
+              
+              <div id="eSignErrorMessage" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+                <strong class="font-bold">Error! </strong>
+                <span class="block sm:inline" id="eSignErrorMessageText">There was an error processing your e-signature.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" onclick="closeESignatureModal()" class="px-6 py-3 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition duration-300">
+            Cancel
+          </button>
+          <button id="eSignContractBtn" type="button" onclick="eSignContract()" class="px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-medium rounded-lg hover:from-blue-600 hover:to-indigo-700 transition duration-300 transform hover:-translate-y-0.5 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
+            E-Sign Contract
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Add file input click handler for payment receipt
+  document.addEventListener('DOMContentLoaded', function() {
+    const paymentReceiptInput = document.getElementById('paymentReceipt');
+    if (paymentReceiptInput) {
+      const container = paymentReceiptInput.closest('.border-dashed');
+      if (container) {
+        container.addEventListener('click', () => {
+          paymentReceiptInput.click();
+        });
+        
+        // Add drag and drop functionality
+        container.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          container.classList.add('border-green-500', 'bg-green-50');
+        });
+        
+        container.addEventListener('dragleave', () => {
+          container.classList.remove('border-green-500', 'bg-green-50');
+        });
+        
+        container.addEventListener('drop', (e) => {
+          e.preventDefault();
+          container.classList.remove('border-green-500', 'bg-green-50');
+          
+          if (e.dataTransfer.files.length) {
+            paymentReceiptInput.files = e.dataTransfer.files;
+            // Trigger change event to update UI
+            const event = new Event('change', { bubbles: true });
+            paymentReceiptInput.dispatchEvent(event);
+          }
+        });
+        
+        // Update UI when file is selected
+        paymentReceiptInput.addEventListener('change', function() {
+          if (this.files.length > 0) {
+            const fileName = this.files[0].name;
+            const fileSize = (this.files[0].size / 1024 / 1024).toFixed(2); // in MB
+            
+            // Update the container UI to show file info
+            const icon = container.querySelector('i');
+            const textElements = container.querySelectorAll('p');
+            
+            if (icon && textElements.length >= 2) {
+              icon.className = 'fas fa-file-alt text-3xl text-green-500 mb-2';
+              textElements[0].innerHTML = `<span class="font-medium">Selected:</span> ${fileName}`;
+              textElements[1].textContent = `Size: ${fileSize} MB`;
+            }
+          }
+        });
+      }
+    }
+  });
+  
+  // Add file input click handlers for the edit modal
+  document.addEventListener('DOMContentLoaded', function() {
+    const editModal = document.getElementById('editApplicationModal');
+    if (editModal) {
+      // Add file input click handlers
+      const fileInputs = editModal.querySelectorAll('input[type="file"]');
+      fileInputs.forEach(input => {
+        const container = input.closest('.border-dashed');
+        if (container) {
+          container.addEventListener('click', () => {
+            input.click();
+          });
+          
+          // Add drag and drop functionality
+          container.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            container.classList.add('border-blue-500', 'bg-blue-50');
+          });
+          
+          container.addEventListener('dragleave', () => {
+            container.classList.remove('border-blue-500', 'bg-blue-50');
+          });
+          
+          container.addEventListener('drop', (e) => {
+            e.preventDefault();
+            container.classList.remove('border-blue-500', 'bg-blue-50');
+            
+            if (e.dataTransfer.files.length) {
+              input.files = e.dataTransfer.files;
+              // Trigger change event to update UI
+              const event = new Event('change', { bubbles: true });
+              input.dispatchEvent(event);
+            }
+          });
+          
+          // Update UI when file is selected
+          input.addEventListener('change', function() {
+            if (this.files.length > 0) {
+              const fileName = this.files[0].name;
+              const fileSize = (this.files[0].size / 1024 / 1024).toFixed(2); // in MB
+              
+              // Update the container UI to show file info
+              const icon = container.querySelector('i');
+              const textElements = container.querySelectorAll('p');
+              
+              if (icon && textElements.length >= 2) {
+                icon.className = 'fas fa-file-alt text-3xl text-green-500 mb-2';
+                textElements[0].innerHTML = `<span class="font-medium">Selected:</span> ${fileName}`;
+                textElements[1].textContent = `Size: ${fileSize} MB`;
+              }
+            }
+          });
+        }
+      });
+    }
+  });
+  
+  // Function to open the edit modal
+  function openEditModal(applicationId) {
+    const modal = document.getElementById('editApplicationModal');
+    if (modal) {
+      modal.style.display = 'block';
+      // Fetch application details and populate the form
+      fetch(`/api/applications/${applicationId}`)
+        .then(response => response.json())
+        .then(data => {
+          document.getElementById('editApplicationId').value = data.id;
+          document.getElementById('editTenantName').value = data.tenantName;
+          document.getElementById('editTenantEmail').value = data.tenantEmail;
+          document.getElementById('editTenantPhone').value = data.tenantPhone;
+          document.getElementById('editPropertyAddress').value = data.propertyAddress;
+          document.getElementById('editMoveInDate').value = data.moveInDate;
+          document.getElementById('editMoveOutDate').value = data.moveOutDate;
+          document.getElementById('editRentAmount').value = data.rentAmount;
+          document.getElementById('editSecurityDeposit').value = data.securityDeposit;
+          document.getElementById('editPaymentMethod').value = data.paymentMethod;
+          document.getElementById('editPaymentReceipt').value = data.paymentReceipt;
+          document.getElementById('editStatus').value = data.status;
+        })
+        .catch(error => console.error('Error fetching application details:', error));
+    }
+  }
+  
+  // Function to close the edit modal
+  function closeEditModal() {
+    const modal = document.getElementById('editApplicationModal');
+    if (modal) {
+      modal.style.display = 'none';
+    }
+  }
+  
+  // Function to open the contract modal
+  function openContractModal(applicationId) {
+    // Reset form and hide messages
+    document.getElementById('acceptTerms').checked = false;
+    document.getElementById('paymentSection').classList.add('hidden');
+    document.getElementById('contractSuccessMessage').classList.add('hidden');
+    document.getElementById('contractErrorMessage').classList.add('hidden');
+    document.getElementById('acceptContractBtn').classList.remove('hidden');
+    document.getElementById('payNowBtn').classList.add('hidden');
+    
+    // Fetch application details
+    fetch(`/client/applications/details/${applicationId}`)
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Populate contract with application data
+          document.getElementById('contractPropertyName').textContent = data.application.property_name || 'N/A';
+          document.getElementById('contractPropertyLocation').textContent = data.application.property_location || 'N/A';
+          document.getElementById('contractMoveInDate').textContent = data.application.move_in_date ? new Date(data.application.move_in_date).toLocaleDateString() : 'N/A';
+          document.getElementById('contractDuration').textContent = data.application.contract_duration ? data.application.contract_duration + ' months' : 'N/A';
+          document.getElementById('contractOccupants').textContent = data.application.number_of_occupants || 'N/A';
+          
+          // Use actual property data for rent and deposit instead of placeholders
+          // Assuming the monthly rent comes from the property data
+          const monthlyRentValue = data.application.monthly_rent ? parseFloat(data.application.monthly_rent) : 0;
+          const monthlyRent = monthlyRentValue ? '₱' + monthlyRentValue.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,') : '₱0.00';
+          
+          // Security deposit should be equal to 1 month's rent (same as apartment price)
+          const securityDeposit = monthlyRentValue ? '₱' + monthlyRentValue.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,') : '₱0.00';
+          
+          // Reservation fee is 15% of monthly rent
+          const reservationFeeValue = monthlyRentValue * 0.15;
+          const reservationFee = monthlyRentValue ? '₱' + reservationFeeValue.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,') : '₱0.00';
+          
+          // Total amount is security deposit + first month's rent + reservation fee
+          const totalAmountValue = monthlyRentValue * 2 + reservationFeeValue;
+          const totalAmount = monthlyRentValue ? '₱' + totalAmountValue.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,') : '₱0.00';
+          
+          document.getElementById('contractMonthlyRent').textContent = monthlyRent;
+          document.getElementById('contractSecurityDeposit').textContent = securityDeposit;
+          document.getElementById('contractReservationFee').textContent = reservationFee;
+          document.getElementById('paymentSecurityDeposit').textContent = securityDeposit;
+          document.getElementById('paymentFirstMonthRent').textContent = monthlyRent;
+          document.getElementById('paymentReservationFee').textContent = reservationFee;
+          document.getElementById('paymentTotalAmount').textContent = totalAmount;
+          
+          // Populate GCash information
+          const ownerGcashName = document.getElementById('ownerGcashName');
+          const ownerGcashNumber = document.getElementById('ownerGcashNumber');
+          const gcashQrContainer = document.getElementById('gcashQrContainer');
+          const ownerGcashQrCode = document.getElementById('ownerGcashQrCode');
+          const noQrCodeMessage = document.getElementById('noQrCodeMessage');
+          
+          if (data.application.owner_gcash_name) {
+            ownerGcashName.textContent = data.application.owner_gcash_name;
+          } else {
+            ownerGcashName.textContent = 'N/A';
+          }
+          
+          if (data.application.owner_gcash_number) {
+            ownerGcashNumber.textContent = data.application.owner_gcash_number;
+          } else {
+            ownerGcashNumber.textContent = 'N/A';
+          }
+          
+          if (data.application.owner_gcash_qr_code) {
+            ownerGcashQrCode.src = data.application.owner_gcash_qr_code;
+            gcashQrContainer.classList.remove('hidden');
+            noQrCodeMessage.classList.add('hidden');
+          } else {
+            gcashQrContainer.classList.add('hidden');
+            noQrCodeMessage.classList.remove('hidden');
+          }
+          
+          // Store application ID for later use
+          document.getElementById('contractModal').setAttribute('data-application-id', applicationId);
+          
+          // Show the modal
+          document.getElementById('contractModal').classList.remove('hidden');
+        } else {
+          alert('Error loading contract details: ' + data.message);
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while loading the contract details.');
+      });
+  }
+  
+  // Function to close the contract modal
+  function closeContractModal() {
+    document.getElementById('contractModal').classList.add('hidden');
+  }
+  
+  // Function to accept the contract
+  function acceptContract() {
+    const acceptTerms = document.getElementById('acceptTerms');
+    if (!acceptTerms.checked) {
+      alert('Please agree to the terms and conditions before accepting the contract.');
+      return;
+    }
+    
+    // Hide accept button and show payment section
+    document.getElementById('acceptContractBtn').classList.add('hidden');
+    document.getElementById('payNowBtn').classList.remove('hidden');
+    document.getElementById('paymentSection').classList.remove('hidden');
+  }
+  
+  // Close contract modal when clicking outside
+  document.getElementById('contractModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+      closeContractModal();
+    }
+  });
+  
+  // Function to open the edit modal
+  function openESignatureModal(applicationId) {
+    // Reset form and hide messages
+    document.getElementById('eSignAcceptTerms').checked = false;
+    document.getElementById('eSignSuccessMessage').classList.add('hidden');
+    document.getElementById('eSignErrorMessage').classList.add('hidden');
+    
+    // Fetch application details
+    fetch(`/client/applications/details/${applicationId}`)
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Check if application status is Payment Verified
+          if (data.application.status !== 'Payment Verified') {
+            alert('E-signature is only available for applications with Payment Verified status.');
+            return;
+          }
+          
+          // Populate e-signature modal with application data
+          document.getElementById('eSignPropertyName').textContent = data.application.property_name || 'N/A';
+          document.getElementById('eSignPropertyLocation').textContent = data.application.property_location || 'N/A';
+          document.getElementById('eSignMoveInDate').textContent = data.application.move_in_date ? new Date(data.application.move_in_date).toLocaleDateString() : 'N/A';
+          document.getElementById('eSignDuration').textContent = data.application.contract_duration ? data.application.contract_duration + ' months' : 'N/A';
+          document.getElementById('eSignOccupants').textContent = data.application.number_of_occupants || 'N/A';
+          
+          // Format payment details
+          const monthlyRentValue = data.application.monthly_rent ? parseFloat(data.application.monthly_rent) : 0;
+          const monthlyRent = monthlyRentValue ? '₱' + monthlyRentValue.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,') : '₱0.00';
+          const securityDeposit = monthlyRentValue ? '₱' + monthlyRentValue.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,') : '₱0.00';
+          const reservationFeeValue = monthlyRentValue * 0.15;
+          const reservationFee = monthlyRentValue ? '₱' + reservationFeeValue.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,') : '₱0.00';
+          
+          document.getElementById('eSignMonthlyRent').textContent = monthlyRent;
+          document.getElementById('eSignSecurityDeposit').textContent = securityDeposit;
+          document.getElementById('eSignReservationFee').textContent = reservationFee;
+          
+          // Populate payment status information
+          document.getElementById('eSignPaymentStatus').textContent = 'Payment Verified';
+          document.getElementById('eSignPaymentDate').textContent = data.application.completed_at ? new Date(data.application.completed_at).toLocaleDateString() : 'N/A';
+          document.getElementById('eSignGcashRefNumber').textContent = data.application.gcash_reference_number || 'N/A';
+          
+          // Display payment receipt if available
+          if (data.application.payment_receipt_path) {
+            document.getElementById('eSignReceiptImage').src = '/' + data.application.payment_receipt_path;
+            document.getElementById('eSignReceiptContainer').classList.remove('hidden');
+          } else {
+            document.getElementById('eSignReceiptContainer').classList.add('hidden');
+          }
+          
+          // Store application ID for later use
+          document.getElementById('eSignatureModal').setAttribute('data-application-id', applicationId);
+          
+          // Show the modal
+          document.getElementById('eSignatureModal').classList.remove('hidden');
+        } else {
+          alert('Error loading application details: ' + data.message);
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while loading the application details.');
+      });
+  }
+  
+  // Function to close the e-signature modal
+  function closeESignatureModal() {
+    document.getElementById('eSignatureModal').classList.add('hidden');
+  }
+  
+  // Function to e-sign the contract
+  function eSignContract() {
+    const acceptTerms = document.getElementById('eSignAcceptTerms');
+    if (!acceptTerms.checked) {
+      alert('Please agree to the terms and conditions before e-signing the contract.');
+      return;
+    }
+    
+    const applicationId = document.getElementById('eSignatureModal').getAttribute('data-application-id');
+    
+    // Show loading state
+    const eSignButton = document.getElementById('eSignContractBtn');
+    const originalText = eSignButton.innerHTML;
+    eSignButton.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Signing...';
+    eSignButton.disabled = true;
+    
+    // Send AJAX request to e-sign contract
+    fetch(`/client/applications/e-sign-contract/${applicationId}`, {
+      method: 'POST',
+      headers: {
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+        'Content-Type': 'application/json'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Show success message
+        document.getElementById('eSignSuccessMessage').classList.remove('hidden');
+        document.getElementById('eSignErrorMessage').classList.add('hidden');
+        
+        // Hide accept button
+        document.getElementById('eSignContractBtn').classList.add('hidden');
+        
+        // Reload the page after a short delay to show updated status
+        setTimeout(() => {
+          location.reload();
+        }, 3000);
+      } else {
+        // Show error message
+        document.getElementById('eSignErrorMessage').classList.remove('hidden');
+        document.getElementById('eSignSuccessMessage').classList.add('hidden');
+        document.getElementById('eSignErrorMessageText').textContent = data.message;
+        
+        // Reset button
+        eSignButton.innerHTML = originalText;
+        eSignButton.disabled = false;
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      document.getElementById('eSignErrorMessage').classList.remove('hidden');
+      document.getElementById('eSignSuccessMessage').classList.add('hidden');
+      document.getElementById('eSignErrorMessageText').textContent = 'An error occurred while e-signing the contract.';
+      
+      // Reset button
+      eSignButton.innerHTML = originalText;
+      eSignButton.disabled = false;
+    });
+  }
+  
+  // Close e-signature modal when clicking outside
+  document.getElementById('eSignatureModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+      closeESignatureModal();
+    }
+  });
+  
+  // Add file input click handlers for the edit modal
+  document.addEventListener('DOMContentLoaded', function() {
+    const editModal = document.getElementById('editApplicationModal');
+    if (editModal) {
+      // Add file input click handlers
+      const fileInputs = editModal.querySelectorAll('input[type="file"]');
+      fileInputs.forEach(input => {
+        const container = input.closest('.border-dashed');
+        if (container) {
+          container.addEventListener('click', () => {
+            input.click();
+          });
+          
+          // Add drag and drop functionality
+          container.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            container.classList.add('border-blue-500', 'bg-blue-50');
+          });
+          
+          container.addEventListener('dragleave', () => {
+            container.classList.remove('border-blue-500', 'bg-blue-50');
+          });
+          
+          container.addEventListener('drop', (e) => {
+            e.preventDefault();
+            container.classList.remove('border-blue-500', 'bg-blue-50');
+            
+            if (e.dataTransfer.files.length) {
+              input.files = e.dataTransfer.files;
+              // Trigger change event to update UI
+              const event = new Event('change', { bubbles: true });
+              input.dispatchEvent(event);
+            }
+          });
+          
+          // Update UI when file is selected
+          input.addEventListener('change', function() {
+            if (this.files.length > 0) {
+              const fileName = this.files[0].name;
+              const fileSize = (this.files[0].size / 1024 / 1024).toFixed(2); // in MB
+              
+              // Update the container UI to show file info
+              const icon = container.querySelector('i');
+              const textElements = container.querySelectorAll('p');
+              
+              if (icon && textElements.length >= 2) {
+                icon.className = 'fas fa-file-alt text-3xl text-blue-500 mb-2';
+                textElements[0].innerHTML = `<span class="font-medium">Selected:</span> ${fileName}`;
+                textElements[1].textContent = `Size: ${fileSize} MB`;
+              }
+            }
+          });
+        }
+      });
+    }
+  });
+          });
+          
+          container.addEventListener('dragleave', () => {
+            container.classList.remove('border-blue-500', 'bg-blue-50');
+          });
+          
+          container.addEventListener('drop', (e) => {
+            e.preventDefault();
+            container.classList.remove('border-blue-500', 'bg-blue-50');
+            
+            if (e.dataTransfer.files.length) {
+              input.files = e.dataTransfer.files;
+              // Trigger change event to update UI
+              const event = new Event('change', { bubbles: true });
+              input.dispatchEvent(event);
+            }
+          });
+          
+          // Update UI when file is selected
+          input.addEventListener('change', function() {
+            if (this.files.length > 0) {
+              const fileName = this.files[0].name;
+              const fileSize = (this.files[0].size / 1024 / 1024).toFixed(2); // in MB
+              
+              // Update the container UI to show file info
+              const icon = container.querySelector('i');
+              const textElements = container.querySelectorAll('p');
+              
+              if (icon && textElements.length >= 2) {
+                icon.className = 'fas fa-file-alt text-3xl text-green-500 mb-2';
+                textElements[0].innerHTML = `<span class="font-medium">Selected:</span> ${fileName}`;
+                textElements[1].textContent = `Size: ${fileSize} MB`;
+              }
+            }
+          });
+        }
+      });
+    }
+  });
+  
+  // Function to open the edit modal
+  function openEditModal(applicationId) {
+    // Reset form and hide messages
+    document.getElementById('editApplicationForm').reset();
+    document.getElementById('editSuccessMessage').classList.add('hidden');
+    document.getElementById('editErrorMessage').classList.add('hidden');
+    document.getElementById('editValidationErrors').classList.add('hidden');
+    
+    // Fetch application details
+    fetch(`/client/applications/details/${applicationId}`)
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Populate form with application data
+          document.getElementById('editApplicationId').value = data.application.application_id;
+          document.getElementById('editPropertyName').textContent = data.application.property_name || 'N/A';
+          document.getElementById('editPropertyLocation').textContent = data.application.property_location || 'N/A';
+          document.getElementById('editMoveInDate').value = data.application.move_in_date || '';
+          
+          // If no move-in date, set to today
+          if (!data.application.move_in_date) {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('editMoveInDate').value = today;
+          }
+          document.getElementById('editMessageToLandlord').value = data.application.message_to_landlord || '';
+          
+          // Set number of occupants value
+          if (data.application.number_of_occupants) {
+            document.getElementById('editNumberOfOccupants').value = data.application.number_of_occupants;
+          } else {
+            // If no occupants value, default to 1
+            document.getElementById('editNumberOfOccupants').value = '1';
+          }
+          
+          // Set contract duration value
+          if (data.application.contract_duration) {
+            document.getElementById('editContractDuration').value = data.application.contract_duration;
+          } else {
+            // If no duration value, default to 12
+            document.getElementById('editContractDuration').value = '12';
+          }
+          
+          // Set income document type radio button
+          if (data.application.income_document_type) {
+            const incomeDocTypeValue = data.application.income_document_type;
+            const incomeDocTypeRadio = document.querySelector(`input[name="income_document_type"][value="${incomeDocTypeValue}"]`);
+            if (incomeDocTypeRadio) {
+              incomeDocTypeRadio.checked = true;
+            }
+          }
+          
+          // Show current files if they exist
+          if (data.application.valid_id_path) {
+            document.getElementById('currentValidIdContainer').classList.remove('hidden');
+            document.getElementById('currentValidIdName').textContent = data.application.valid_id_path.split('/').pop();
+            // Fix: Don't add extra '/' prefix to already full URLs
+            document.getElementById('currentValidIdLink').href = data.application.valid_id_path;
+            // Show image preview
+            const validIdPreview = document.getElementById('currentValidIdPreview');
+            validIdPreview.src = data.application.valid_id_path;
+            validIdPreview.classList.remove('hidden');
+          } else {
+            document.getElementById('currentValidIdContainer').classList.add('hidden');
+          }
+          
+          if (data.application.income_document_path) {
+            document.getElementById('currentIncomeDocumentContainer').classList.remove('hidden');
+            document.getElementById('currentIncomeDocumentName').textContent = data.application.income_document_path.split('/').pop();
+            // Fix: Don't add extra '/' prefix to already full URLs
+            document.getElementById('currentIncomeDocumentLink').href = data.application.income_document_path;
+            // Show image preview
+            const incomeDocPreview = document.getElementById('currentIncomeDocumentPreview');
+            incomeDocPreview.src = data.application.income_document_path;
+            incomeDocPreview.classList.remove('hidden');
+          } else {
+            document.getElementById('currentIncomeDocumentContainer').classList.add('hidden');
+          }
+          
+          // Show return notes if application was returned
+          const returnNotesSection = document.getElementById('returnNotesSection');
+          const returnNotesContent = document.getElementById('returnNotesContent');
+          
+          // Check if application status indicates it was returned
+          const isReturned = data.application.status === 'returned' || 
+                            data.application.status === 'Returned – Incomplete Requirements' ||
+                            (typeof data.application.status === 'string' && data.application.status.includes('Returned') && data.application.status.includes('Incomplete'));
+          
+          // Don't show return notes for 'For Landlord Review' status
+          const isForLandlordReview = data.application.status === 'For Landlord Review';
+          const isApproved = data.application.status === 'approved' || data.application.status === 'Approved';
+          const isContractAccepted = data.application.status === 'Contract Accepted';
+          const isActiveTenant = data.application.status === 'Active Tenant';
+          
+          if (isReturned && data.application.return_notes && !isForLandlordReview) {
+            returnNotesContent.textContent = data.application.return_notes;
+            returnNotesSection.classList.remove('hidden');
+          } else {
+            returnNotesSection.classList.add('hidden');
+          }
+          
+          // Disable editing for applications with post-approval statuses
+          if (isApproved || isContractAccepted || isActiveTenant) {
+            // Disable all form fields
+            const formElements = document.getElementById('editApplicationForm').elements;
+            for (let i = 0; i < formElements.length; i++) {
+              formElements[i].disabled = true;
+            }
+            
+            // Show a message that editing is not allowed
+            const errorMessage = document.getElementById('editErrorMessage');
+            errorMessage.classList.remove('hidden');
+            document.getElementById('editErrorMessageText').textContent = 'Editing is not allowed for applications with approved status or beyond.';
+          } else {
+            // Enable form fields for editable applications
+            const formElements = document.getElementById('editApplicationForm').elements;
+            for (let i = 0; i < formElements.length; i++) {
+              formElements[i].disabled = false;
+            }
+            
+            // Hide error message
+            document.getElementById('editErrorMessage').classList.add('hidden');
+          }
+          
+          // Show the modal
+          document.getElementById('editApplicationModal').classList.remove('hidden');
+        } else {
+          alert('Error loading application details: ' + data.message);
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while loading the application details.');
+      });
+  }
+  
+  // Function to close the edit modal
+  function closeEditModal() {
+    document.getElementById('editApplicationModal').classList.add('hidden');
+  }
+  
+  // Function to submit the edit form
+  function submitEditForm() {
+    const form = document.getElementById('editApplicationForm');
+    const formData = new FormData(form);
+    const applicationId = document.getElementById('editApplicationId').value;
+    
+    // Show loading state
+    const submitButton = document.querySelector('#editApplicationModal .bg-gradient-to-r');
+    const originalText = submitButton.innerHTML;
+    submitButton.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Updating...';
+    submitButton.disabled = true;
+    
+    // Send AJAX request
+    fetch(`/client/applications/update/${applicationId}`, {
+      method: 'POST',
+      headers: {
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      },
+      body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Show success message
+        document.getElementById('editSuccessMessage').classList.remove('hidden');
+        document.getElementById('editErrorMessage').classList.add('hidden');
+        document.getElementById('editValidationErrors').classList.add('hidden');
+        
+        // Reload the page after a short delay to show updated status
+        setTimeout(() => {
+          location.reload();
+        }, 2000);
+      } else {
+        // Show error message
+        document.getElementById('editErrorMessage').classList.remove('hidden');
+        document.getElementById('editSuccessMessage').classList.add('hidden');
+        
+        if (data.errors) {
+          // Show validation errors
+          document.getElementById('editValidationErrors').classList.remove('hidden');
+          const errorList = document.getElementById('editValidationErrorList');
+          errorList.innerHTML = '';
+          for (const field in data.errors) {
+            data.errors[field].forEach(error => {
+              const li = document.createElement('li');
+              li.textContent = error;
+              errorList.appendChild(li);
+            });
+          }
+        } else {
+          // Show general error message
+          document.getElementById('editErrorMessageText').textContent = data.message || 'There was an error updating your application.';
+        }
+        
+        // Reset button state on error
+        submitButton.innerHTML = originalText;
+        submitButton.disabled = false;
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      document.getElementById('editErrorMessage').classList.remove('hidden');
+      document.getElementById('editErrorMessageText').textContent = 'An error occurred while updating your application.';
+      document.getElementById('editSuccessMessage').classList.add('hidden');
+      
+      // Reset button state on error
+      submitButton.innerHTML = originalText;
+      submitButton.disabled = false;
+    })
+    .finally(() => {
+      // For successful updates, the button will be reset when the page reloads
+      // For errors, we've already reset it in the catch block or error handling
+    });
+  }
+  
+  // Close modal when clicking outside
+  document.getElementById('editApplicationModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+      closeEditModal();
+    }
+  });
+  
+  // Function to open the application details modal
+  function openApplicationDetailsModal(applicationId) {
+    // Fetch application details
+    fetch(`/client/applications/details/${applicationId}`)
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Populate modal with application data
+          document.getElementById('detailsApplicationId').textContent = data.application.application_id;
+          document.getElementById('detailsPropertyName').textContent = data.application.property_name || 'N/A';
+          document.getElementById('detailsPropertyLocation').textContent = data.application.property_location || 'N/A';
+          document.getElementById('detailsMoveInDate').textContent = data.application.move_in_date ? new Date(data.application.move_in_date).toLocaleDateString() : 'N/A';
+          document.getElementById('detailsNumberOfOccupants').textContent = data.application.number_of_occupants || 'N/A';
+          document.getElementById('detailsContractDuration').textContent = data.application.contract_duration ? data.application.contract_duration + ' months' : 'N/A';
+          document.getElementById('detailsMessageToLandlord').textContent = data.application.message_to_landlord || 'N/A';
+          
+          // Format status display
+          let statusText = 'N/A';
+          switch(data.application.status) {
+            case 'pending':
+            case 'Pending for Admin Review':
+              statusText = 'Pending for Admin Review';
+              break;
+            case 'approved':
+            case 'Approved':
+              statusText = 'Approved';
+              break;
+            case 'rejected':
+              statusText = 'Rejected';
+              break;
+            case 'returned':
+            case 'Returned – Incomplete Requirements':
+              statusText = 'Returned – Incomplete Requirements';
+              break;
+            case 'For Landlord Review':
+              statusText = 'For Landlord Review';
+              break;
+            case 'Contract Accepted':
+              statusText = 'Contract Accepted - Awaiting Payment';
+              break;
+            case 'Active Tenant':
+              statusText = 'Active Tenant';
+              break;
+            default:
+              statusText = data.application.status;
+          }
+          document.getElementById('detailsStatus').textContent = statusText;
+          
+          // Add View Contract button for approved applications in the details modal
+          const detailsStatusElement = document.getElementById('detailsStatus').parentElement;
+          if (data.application.status === 'approved' || data.application.status === 'Approved') {
+            // Check if button already exists to avoid duplicates
+            if (!detailsStatusElement.querySelector('.view-contract-btn')) {
+              const viewContractBtn = document.createElement('button');
+              viewContractBtn.className = 'ml-2 text-blue-600 hover:text-blue-800 text-xs font-medium view-contract-btn';
+              viewContractBtn.textContent = 'View Contract';
+              viewContractBtn.onclick = function() {
+                closeApplicationDetailsModal();
+                openContractModal(data.application.application_id);
+              };
+              detailsStatusElement.appendChild(viewContractBtn);
+            }
+          }
+          
+          document.getElementById('detailsDateSubmitted').textContent = data.application.created_at ? new Date(data.application.created_at).toLocaleDateString() : 'N/A';
+          
+          // Handle Valid ID document
+          if (data.application.valid_id_path) {
+            document.getElementById('detailsValidIdContainer').classList.remove('hidden');
+            document.getElementById('detailsValidIdPlaceholder').classList.add('hidden');
+            // Ensure the image path is correctly formatted
+            const validIdPath = data.application.valid_id_path.startsWith('http') ? 
+              data.application.valid_id_path : 
+              '/' + data.application.valid_id_path.replace(/^\/+/, '');
+            document.getElementById('detailsValidIdImage').src = validIdPath;
+            document.getElementById('detailsValidIdLink').href = validIdPath;
+            document.getElementById('detailsValidIdName').textContent = data.application.valid_id_path.split('/').pop();
+          } else {
+            document.getElementById('detailsValidIdContainer').classList.add('hidden');
+            document.getElementById('detailsValidIdPlaceholder').classList.remove('hidden');
+          }
+          
+          // Handle Income Document
+          if (data.application.income_document_path) {
+            document.getElementById('detailsIncomeDocumentContainer').classList.remove('hidden');
+            document.getElementById('detailsIncomeDocumentPlaceholder').classList.add('hidden');
+            // Ensure the image path is correctly formatted
+            const incomeDocPath = data.application.income_document_path.startsWith('http') ? 
+              data.application.income_document_path : 
+              '/' + data.application.income_document_path.replace(/^\/+/, '');
+            document.getElementById('detailsIncomeDocumentImage').src = incomeDocPath;
+            document.getElementById('detailsIncomeDocumentLink').href = incomeDocPath;
+            document.getElementById('detailsIncomeDocumentName').textContent = data.application.income_document_path.split('/').pop();
+            
+            // Display income document type if available
+            let docTypeText = 'N/A';
+            switch(data.application.income_document_type) {
+              case 'payslip':
+                docTypeText = 'Payslip';
+                break;
+              case 'coe':
+                docTypeText = 'COE';
+                break;
+              case 'bank_statement':
+                docTypeText = 'Bank Statement';
+                break;
+              default:
+                docTypeText = data.application.income_document_type || 'N/A';
+            }
+            document.getElementById('detailsIncomeDocumentType').textContent = `Type: ${docTypeText}`;
+          } else {
+            document.getElementById('detailsIncomeDocumentContainer').classList.add('hidden');
+            document.getElementById('detailsIncomeDocumentPlaceholder').classList.remove('hidden');
+          }
+          
+          // Show return notes if application was returned
+          const returnNotesContainer = document.getElementById('detailsReturnNotesContainer');
+          const returnNotesContent = document.getElementById('detailsReturnNotesContent');
+          
+          // Check if application status indicates it was returned
+          const isReturned = data.application.status === 'returned' || 
+                            data.application.status === 'Returned – Incomplete Requirements' ||
+                            (typeof data.application.status === 'string' && data.application.status.includes('Returned') && data.application.status.includes('Incomplete'));
+          
+          // Don't show return notes for 'For Landlord Review' status
+          const isForLandlordReview = data.application.status === 'For Landlord Review';
+          
+          if (isReturned && data.application.return_notes && !isForLandlordReview) {
+            returnNotesContent.textContent = data.application.return_notes;
+            returnNotesContainer.classList.remove('hidden');
+          } else {
+            returnNotesContainer.classList.add('hidden');
+          }
+          
+          // Show the modal
+          document.getElementById('applicationDetailsModal').classList.remove('hidden');
+        } else {
+          alert('Error loading application details: ' + data.message);
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while loading the application details.');
+      });
+  }
+  
+  // Function to close the application details modal
+  function closeApplicationDetailsModal() {
+    document.getElementById('applicationDetailsModal').classList.add('hidden');
+  }
+  
+  // Close details modal when clicking outside
+  document.getElementById('applicationDetailsModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+      closeApplicationDetailsModal();
+    }
+  });
+  
+  // Function to close the contract modal
+  function closeContractModal() {
+    document.getElementById('contractModal').classList.add('hidden');
+  }
+  
+  // Function to accept the contract
+  function acceptContract() {
+    const acceptTerms = document.getElementById('acceptTerms');
+    if (!acceptTerms.checked) {
+      alert('Please agree to the terms and conditions before accepting the contract.');
+      return;
+    }
+    
+    // Hide accept button and show payment section
+    document.getElementById('acceptContractBtn').classList.add('hidden');
+    document.getElementById('payNowBtn').classList.remove('hidden');
+    document.getElementById('paymentSection').classList.remove('hidden');
+  }
+  
+  // Close contract modal when clicking outside
+  document.getElementById('contractModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+      closeContractModal();
+    }
+  });
+</script>

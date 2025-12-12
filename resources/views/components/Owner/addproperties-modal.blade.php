@@ -1,6 +1,6 @@
 <!-- Add Property Modal -->
 <div id="propertyModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 sm:p-6">
-  <div class="bg-gray-800/90 backdrop-blur-lg border border-gray-700 rounded-xl shadow-2xl w-full max-w-full sm:max-w-lg p-4 sm:p-6 overflow-y-auto max-h-full">
+  <div class="bg-gray-800/90 backdrop-blur-lg border border-gray-700 rounded-xl shadow-2xl w-full max-w-full sm:max-w-2xl p-4 sm:p-6 overflow-y-auto max-h-full">
     
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Add New Property</h2>
@@ -31,9 +31,7 @@
       <div>
         <label class="block text-sm font-medium text-gray-300 mb-1">Rental Type</label>
         <select name="rental_type" id="rentalType" required class="w-full bg-gray-700/50 border border-gray-600 rounded-lg px-3 py-2 focus:ring focus:ring-cyan-500/30 focus:border-cyan-500/50 text-white">
-          <option value="" class="bg-gray-700">Select Rental Type</option>
-          <option value="Long term rentals" class="bg-gray-700">Long term rentals</option>
-          <option value="Daily rentals" class="bg-gray-700">Daily rentals</option>
+          <option value="Long term rentals" class="bg-gray-700" selected>Long term rentals</option>
         </select>
       </div>
 
@@ -82,41 +80,14 @@
 
       <div class="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-2 pt-4">
         <button type="button" onclick="closeAddProperties()" class="px-4 py-2 border border-gray-600 rounded-lg w-full sm:w-auto text-gray-300 hover:bg-gray-700/50 transition-colors">Cancel</button>
-        <button type="submit" id="submitBtn" class="bg-gradient-to-r from-cyan-600/30 to-blue-600/30 hover:from-cyan-500/40 hover:to-blue-500/40 border border-cyan-500/30 text-cyan-300 px-4 py-2 rounded-lg w-full sm:w-auto transition-all duration-300" disabled>Save</button>
+        <button type="submit" id="submitBtn" class="bg-gradient-to-r from-cyan-600/30 to-blue-600/30 hover:from-cyan-500/40 hover:to-blue-500/40 border border-cyan-500/30 text-cyan-300 px-4 py-2 rounded-lg w-full sm:w-auto transition-all duration-300">Save</button>
       </div>
 
     </form>
   </div>
 </div>
 
-<!-- GCash Required Modal -->
-<div id="gcashRequiredModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-  <div class="bg-gray-800/90 backdrop-blur-lg border border-gray-700 rounded-xl shadow-2xl max-w-md w-full">
-    <div class="p-6">
-      <div class="flex items-center justify-center w-12 h-12 mx-auto bg-yellow-500/20 rounded-full border border-yellow-500/30">
-        <svg class="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-        </svg>
-      </div>
-      <div class="mt-4 text-center">
-        <h3 class="text-lg font-medium text-white bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 to-orange-500">GCash Required</h3>
-        <div class="mt-2">
-          <p class="text-sm text-gray-300">
-            You must have GCash account details set up in your profile before adding properties. Clients will use your GCash information to make payments.
-          </p>
-        </div>
-      </div>
-    </div>
-    <div class="bg-gray-700/50 px-6 py-3 flex justify-end space-x-3 rounded-b-xl">
-      <button type="button" onclick="closeGcashModal()" class="px-4 py-2 text-sm font-medium text-gray-300 border border-gray-600 rounded-lg hover:bg-gray-700/50 transition-colors">
-        Cancel
-      </button>
-      <a href="{{ route('owner.userdetails') }}" class="px-4 py-2 text-sm font-medium bg-gradient-to-r from-cyan-600/30 to-blue-600/30 hover:from-cyan-500/40 hover:to-blue-500/40 border border-cyan-500/30 text-cyan-300 rounded-lg transition-all duration-300">
-        Set up GCash Details
-      </a>
-    </div>
-  </div>
-</div>
+
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
@@ -156,6 +127,11 @@
     const form = document.getElementById('propertyForm');
     if (form) {
       form.reset();
+      // Explicitly reset rental type to placeholder
+      const rentalTypeSelect = document.getElementById('rentalType');
+      if (rentalTypeSelect) {
+        rentalTypeSelect.selectedIndex = 0;
+      }
     }
     
     // Reset latitude and longitude to default values
@@ -176,9 +152,6 @@
     resetFormState();
   }
   
-  function closeGcashModal() {
-    document.getElementById('gcashRequiredModal').classList.add('hidden');
-  }
 
   const imageInput = document.getElementById('imageInput');
   const imagePreviewContainer = document.getElementById('imagePreviewContainer');
@@ -267,98 +240,114 @@
   
   // Function to update price label based on rental type
   function updatePriceLabel() {
-    const rentalType = rentalTypeSelect.value;
-    if (rentalType === 'Daily rentals') {
-        priceLabel.textContent = 'Enter price per night';
-        // Convert displayed value from monthly to daily if there's already a value
-        const currentValue = parseFloat(priceInput.value);
-        if (!isNaN(currentValue) && currentValue > 0) {
-            priceInput.value = (currentValue / 30).toFixed(2);
-        }
-    } else {
-        priceLabel.textContent = 'Enter price per month';
-        // Convert displayed value from daily to monthly if there's already a value
-        const currentValue = parseFloat(priceInput.value);
-        if (!isNaN(currentValue) && currentValue > 0 && document.getElementById('rentalType').dataset.previousValue === 'Daily rentals') {
-            priceInput.value = (currentValue * 30).toFixed(2);
-        }
-    }
-    // Store the previous value for reference
-    document.getElementById('rentalType').dataset.previousValue = rentalType;
+    // Since we only have Long term rentals now, always show price per month
+    priceLabel.textContent = 'Enter price per month';
   }
 
   form.addEventListener('submit', function(e) {
-      e.preventDefault();
-      
-      // Debug: Log form data before submission
-      const formData = {
-          apartment: document.querySelector('input[name="apartment"]').value,
-          location: document.querySelector('input[name="location"]').value,
-          latitude: document.querySelector('input[name="latitude"]').value,
-          longitude: document.querySelector('input[name="longitude"]').value,
-          rental_type: document.querySelector('select[name="rental_type"]').value,
-          property_type: document.querySelector('select[name="property_type"]').value,
-          price: document.querySelector('input[name="price"]').value,
-          bedrooms: document.querySelector('input[name="bedrooms"]').value,
-          bathrooms: document.querySelector('input[name="bathrooms"]').value,
-          area: document.querySelector('input[name="area"]').value
-      };
-      
-      console.log('Form data before submission:', formData);
-      
-      // Check if coordinates are valid numbers if provided
-      if (formData.latitude && isNaN(parseFloat(formData.latitude))) {
-          console.error('Invalid latitude value:', formData.latitude);
-      }
-      if (formData.longitude && isNaN(parseFloat(formData.longitude))) {
-          console.error('Invalid longitude value:', formData.longitude);
-      }
-      
-      // Check if coordinates are properly set
-      const latitude = document.querySelector('input[name="latitude"]').value;
-      const longitude = document.querySelector('input[name="longitude"]').value;
-      
-      if ((latitude && !longitude) || (!latitude && longitude)) {
-          alert('Please select a location on the map. Both latitude and longitude are required.');
-          return;
-      }
-      
-      if (!latitude && !longitude) {
-          alert('Please select a location on the map before submitting.');
-          return;
-      }
-      
-      // Check if owner has GCash details via AJAX
-      fetch('{{ route("owner.check.gcash") }}', {
-          method: 'GET',
-          headers: {
-              'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-          }
-      })
-      .then(response => response.json())
-      .then(data => {
-          if (data.success && data.has_gcash) {
-              // Owner has GCash details, proceed with form submission
-              submitBtn.disabled = true;
-              submitBtn.innerText = 'Saving...';
-              // Remove the event listener to prevent multiple submissions
-              form.removeEventListener('submit', arguments.callee);
-              // Submit the form normally
-              form.submit();
-          } else {
-              // Owner doesn't have GCash details, show modal
-              closeAddProperties();
-              document.getElementById('gcashRequiredModal').classList.remove('hidden');
-          }
-      })
-      .catch(error => {
-          console.error('Error checking GCash details:', error);
-          // In case of error, still show the modal for safety
-          closeAddProperties();
-          document.getElementById('gcashRequiredModal').classList.remove('hidden');
-      });
-  });
+    e.preventDefault();
+    
+    // Debug: Log form data before submission
+    const formData = {
+        apartment: document.querySelector('input[name="apartment"]').value,
+        location: document.querySelector('input[name="location"]').value,
+        latitude: document.querySelector('input[name="latitude"]').value,
+        longitude: document.querySelector('input[name="longitude"]').value,
+        rental_type: document.querySelector('select[name="rental_type"]').value,
+        property_type: document.querySelector('select[name="property_type"]').value,
+        price: document.querySelector('input[name="price"]').value,
+        bedrooms: document.querySelector('input[name="bedrooms"]').value,
+        bathrooms: document.querySelector('input[name="bathrooms"]').value,
+        area: document.querySelector('input[name="area"]').value
+    };
+    
+    console.log('Form data before submission:', formData);
+    
+    // Check if coordinates are valid numbers if provided
+    if (formData.latitude && isNaN(parseFloat(formData.latitude))) {
+        console.error('Invalid latitude value:', formData.latitude);
+        alert('Invalid latitude value. Please select a location on the map.');
+        return;
+    }
+    if (formData.longitude && isNaN(parseFloat(formData.longitude))) {
+        console.error('Invalid longitude value:', formData.longitude);
+        alert('Invalid longitude value. Please select a location on the map.');
+        return;
+    }
+    
+    // Check if coordinates are properly set
+    const latitude = document.querySelector('input[name="latitude"]').value;
+    const longitude = document.querySelector('input[name="longitude"]').value;
+    
+    if ((latitude && !longitude) || (!latitude && longitude)) {
+        alert('Please select a location on the map. Both latitude and longitude are required.');
+        return;
+    }
+    
+    if (!latitude && !longitude) {
+        alert('Please select a location on the map before submitting.');
+        return;
+    }
+    
+    // Proceed with form submission
+    submitBtn.disabled = true;
+    submitBtn.innerText = 'Saving...';
+    
+    // Submit the form using AJAX
+    const formElement = e.target;
+    
+    fetch(formElement.action, {
+        method: 'POST',
+        body: new FormData(formElement),
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => {
+        // Check if response is JSON
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.indexOf('application/json') !== -1) {
+            return response.json();
+        } else {
+            // If not JSON, throw an error with text response
+            return response.text().then(text => {
+                throw new Error('Server returned non-JSON response: ' + text);
+            });
+        }
+    })
+    .then(data => {
+        if (data.success) {
+            // Show success alert
+            alert('Property added successfully!');
+            
+            // Close the modal and reset form
+            closeAddProperties();
+            
+            // Reload the page to show the new property
+            window.location.reload();
+        } else {
+            // Handle server-side validation errors or other issues
+            const errorMessage = data.message || 'Submission failed. Please check your inputs and try again.';
+            throw new Error(errorMessage);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        // More descriptive error message
+        let userMessage = 'Something went wrong while saving the property. Please try again.';
+        
+        // Check if it's a JSON parse error or other specific error
+        if (error.message && error.message.includes('JSON')) {
+            userMessage = 'Server error occurred. Please try again later.';
+        } else if (error.message) {
+            userMessage = error.message;
+        }
+        
+        alert(userMessage);
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'Save';
+    });
+});
 
   let map, marker;
   
@@ -409,7 +398,10 @@
       fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query + ', Gingoog City, Misamis Oriental')}&addressdetails=1&limit=5`)
         .then(res => res.json())
         .then(data => {
-          if (!data || data.length === 0) return; 
+          if (!data || data.length === 0) {
+            alert('Location not found. Please try another location in Gingoog City.');
+            return; 
+          }
 
           let found = data.find(d => d.address.city === "Gingoog" || d.address.town === "Gingoog" || d.display_name.includes("Gingoog"));
           if (!found) found = data[0];
@@ -428,7 +420,10 @@
           // Check form validity after location is set
           checkFormValidity();
         })
-        .catch(err => console.error(err));
+        .catch(err => {
+          console.error(err);
+          alert('Error fetching location data. Please try again.');
+        });
     }, typingDelay);
   });
 </script>

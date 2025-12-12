@@ -1,4 +1,4 @@
-<x-layout />
+    <x-layout />
 <x-Owner.sidebar />
 
 <main class="flex-1 p-6 overflow-y-auto bg-gradient-to-br from-gray-900 to-gray-800 text-white">
@@ -29,8 +29,8 @@
                 <h3 class="text-lg font-medium text-gray-200 mb-4">Profile Photo</h3>
                 <div class="flex items-start gap-6">
                     <div class="flex-shrink-0">
-                        @if(isset($user['avatar']) && $user['avatar'])
-                            <img src="{{ asset($user['avatar']) }}" alt="Profile Photo" class="w-24 h-24 rounded-xl object-cover border-2 border-cyan-500/50 shadow-[0_0_15px_2px_rgba(56,189,248,0.3)]">
+                        @if(isset($user['profile_picture']) && $user['profile_picture'])
+                            <img src="{{ $user['profile_picture'] }}" alt="Profile Photo" class="w-24 h-24 rounded-xl object-cover border-2 border-cyan-500/50 shadow-[0_0_15px_2px_rgba(56,189,248,0.3)]">
                         @else
                             <div class="bg-gradient-to-br from-gray-700 to-gray-800 border-2 border-dashed border-gray-600 rounded-xl w-24 h-24 flex items-center justify-center text-gray-400 shadow-lg">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -100,12 +100,12 @@
                             <div>
                                 <label class="block text-sm font-medium text-gray-400 mb-1">GCash Account Name</label>
                                 <input type="text" id="gcashAccountName" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300" 
-                                       value="{{ $user['gcash_account_name'] ?? '' }}" placeholder="Enter your GCash account name">
+                                       value="{{ $user['gcash_name'] ?? '' }}" placeholder="Enter your GCash account name">
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-400 mb-1">GCash Mobile Number</label>
                                 <input type="tel" id="gcashAccountNumber" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300" 
-                                       value="{{ $user['gcash_account_number'] ?? '' }}" placeholder="Enter your GCash mobile number">
+                                       value="{{ $user['gcash_number'] ?? '' }}" placeholder="Enter your GCash mobile number">
                             </div>
                         </div>
                         
@@ -114,7 +114,7 @@
                             <div class="flex flex-col md:flex-row gap-6">
                                 <div class="flex-shrink-0">
                                     @if(isset($user['gcash_qr_code']) && $user['gcash_qr_code'])
-                                        <img src="{{ asset($user['gcash_qr_code']) }}" alt="GCash QR Code" class="w-48 h-48 object-contain border-2 border-cyan-500/50 rounded-xl shadow-lg" id="gcashQrPreview">
+                                        <img src="{{ $user['gcash_qr_code'] }}" alt="GCash QR Code" class="w-48 h-48 object-contain border-2 border-cyan-500/50 rounded-xl shadow-lg" id="gcashQrPreview">
                                     @else
                                         <div class="bg-gray-700/50 border-2 border-dashed border-gray-600 rounded-xl w-48 h-48 flex items-center justify-center text-gray-400" id="gcashQrPreview">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -192,9 +192,9 @@ window.userData = {
     lastName: "{{ explode(' ', $user['name'])[1] ?? '' }}",
     email: "{{ $user['email'] }}",
     phone: "{{ $user['contact_number'] ?? '' }}",
-    avatar: "{{ $user['avatar'] ?? '' }}",
-    gcashAccountName: "{{ $user['gcash_account_name'] ?? '' }}",
-    gcashAccountNumber: "{{ $user['gcash_account_number'] ?? '' }}",
+    profile_picture: "{{ $user['profile_picture'] ?? '' }}",
+    gcashAccountName: "{{ $user['gcash_name'] ?? '' }}",
+    gcashAccountNumber: "{{ $user['gcash_number'] ?? '' }}",
     gcashQrCode: "{{ $user['gcash_qr_code'] ?? '' }}"
 };
 
@@ -229,14 +229,18 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(data => {
                 if (data.success) {
                     // Update avatar image on page
-                    if (data.user.avatar) {
-                        document.querySelector('.flex-shrink-0 img')?.remove();
-                        const avatarContainer = document.querySelector('.flex-shrink-0');
-                        if (avatarContainer) {
-                            avatarContainer.innerHTML = `<img src="${data.user.avatar}" alt="Profile Photo" class="w-24 h-24 rounded-xl object-cover border-2 border-cyan-500/50 shadow-[0_0_15px_2px_rgba(56,189,248,0.3)]">`;
+                    if (data.user.profile_picture) {
+                        const avatarImg = document.querySelector('#changePhotoBtn').closest('.flex.items-start').querySelector('img');
+                        if (avatarImg) {
+                            avatarImg.src = data.user.profile_picture;
+                        } else {
+                            const avatarContainer = document.querySelector('#changePhotoBtn').closest('.flex.items-start').querySelector('.flex-shrink-0');
+                            if (avatarContainer) {
+                                avatarContainer.innerHTML = `<img src="${data.user.profile_picture}" alt="Profile Photo" class="w-24 h-24 rounded-xl object-cover border-2 border-cyan-500/50 shadow-[0_0_15px_2px_rgba(56,189,248,0.3)]">`;
+                            }
                         }
                         // Update session data
-                        window.userData.avatar = data.user.avatar;
+                        window.userData.profile_picture = data.user.profile_picture;
                     }
                     
                     // Update other profile details
@@ -293,10 +297,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (data.success) {
                     // Update QR code image on page
                     if (data.user.gcash_qr_code) {
-                        document.querySelector('.flex-shrink-0 img')?.remove();
-                        const qrContainer = document.querySelector('.flex-shrink-0');
-                        if (qrContainer) {
-                            qrContainer.innerHTML = `<img src="${data.user.gcash_qr_code}" alt="GCash QR Code" class="w-48 h-48 object-contain border-2 border-cyan-500/50 rounded-xl shadow-lg">`;
+                        const qrPreview = document.getElementById('gcashQrPreview');
+                        if (qrPreview) {
+                            if (qrPreview.tagName === 'IMG') {
+                                qrPreview.src = data.user.gcash_qr_code;
+                            } else {
+                                qrPreview.innerHTML = `<img src="${data.user.gcash_qr_code}" alt="GCash QR Code" class="w-48 h-48 object-contain border-2 border-cyan-500/50 rounded-xl shadow-lg">`;
+                            }
                         }
                     }
                     
@@ -407,12 +414,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                     
                     // Update other GCash details
-                    document.getElementById('gcashAccountName').value = data.user.gcash_account_name || '';
-                    document.getElementById('gcashAccountNumber').value = data.user.gcash_account_number || '';
+                    document.getElementById('gcashAccountName').value = data.user.gcash_name || '';
+                    document.getElementById('gcashAccountNumber').value = data.user.gcash_number || '';
                     
                     // Update session data
-                    window.userData.gcashAccountName = data.user.gcash_account_name || '';
-                    window.userData.gcashAccountNumber = data.user.gcash_account_number || '';
+                    window.userData.gcashAccountName = data.user.gcash_name || '';
+                    window.userData.gcashAccountNumber = data.user.gcash_number || '';
                     window.userData.gcashQrCode = data.user.gcash_qr_code || '';
                     
                     // Show success message

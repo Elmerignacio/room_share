@@ -14,6 +14,7 @@ class Kernel extends ConsoleKernel
      */
     protected $commands = [
         \App\Console\Commands\CheckExpiredContracts::class,
+        \App\Console\Commands\CheckExpiredApplicationContracts::class,
     ];
 
     /**
@@ -26,6 +27,9 @@ class Kernel extends ConsoleKernel
     {
         // Run the expired contracts check daily at midnight
         $schedule->command('app:check-expired-contracts')->daily();
+        
+        // Run the expired application contracts check daily at midnight
+        $schedule->command('app:check-expired-application-contracts')->daily();
     }
 
     /**

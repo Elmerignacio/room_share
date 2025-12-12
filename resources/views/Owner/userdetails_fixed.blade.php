@@ -100,12 +100,12 @@
                             <div>
                                 <label class="block text-sm font-medium text-gray-400 mb-1">GCash Account Name</label>
                                 <input type="text" id="gcashAccountName" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300" 
-                                       value="{{ $user['gcash_account_name'] ?? '' }}" placeholder="Enter your GCash account name">
+                                       value="{{ $user['gcash_name'] ?? '' }}" placeholder="Enter your GCash account name">
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-400 mb-1">GCash Mobile Number</label>
                                 <input type="tel" id="gcashAccountNumber" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300" 
-                                       value="{{ $user['gcash_account_number'] ?? '' }}" placeholder="Enter your GCash mobile number">
+                                       value="{{ $user['gcash_number'] ?? '' }}" placeholder="Enter your GCash mobile number">
                             </div>
                         </div>
                         
@@ -193,8 +193,8 @@ window.userData = {
     email: "{{ $user['email'] }}",
     phone: "{{ $user['contact_number'] ?? '' }}",
     avatar: "{{ $user['avatar'] ?? '' }}",
-    gcashAccountName: "{{ $user['gcash_account_name'] ?? '' }}",
-    gcashAccountNumber: "{{ $user['gcash_account_number'] ?? '' }}",
+    gcashAccountName: "{{ $user['gcash_name'] ?? '' }}",
+    gcashAccountNumber: "{{ $user['gcash_number'] ?? '' }}",
     gcashQrCode: "{{ $user['gcash_qr_code'] ?? '' }}"
 };
 
@@ -516,3 +516,12 @@ document.addEventListener('DOMContentLoaded', function() {
         })
         .catch(error => {
             console.error('Error:', error);
+                        a l e r t ( ' A n   e r r o r   o c c u r r e d   w h i l e   u p d a t i n g   y o u r   G C a s h   d e t a i l s .   P l e a s e   t r y   a g a i n . ' ) ; 
+                 } ) ; 
+         } ) ; 
+ } ) ; 
+ < / s c r i p t > 
+ < / b o d y > 
+ < / h t m l > 
+ 
+ 

@@ -483,7 +483,6 @@ function handleUploadNewImages() {
   });
 }
 
-// Initialize when DOM is loaded
 document.addEventListener("DOMContentLoaded", function() {
   initializeVisibleSwipers();
   addImageErrorHandling();

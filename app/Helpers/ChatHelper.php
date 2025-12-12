@@ -4,7 +4,6 @@ namespace App\Helpers;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 
 class ChatHelper
 {
@@ -247,24 +246,46 @@ class ChatHelper
         // Get the user_id for the owner
         $user = DB::table('users')->where('email', $ownerEmail)->first();
         if (!$user) {
-            return collect(); // No user found
+            return collect(); // Return empty collection if user not found
         }
         
-        // For owner conversations, we need to get messages where the owner is the recipient
-        // Since the new schema doesn't differentiate between sender and recipient clearly,
-        // we'll need to make an assumption that admin messages to owners have sender_type = 'admin'
-        // and owner messages to admins have sender_type = 'owner'
-        return DB::table('messages')
-            ->select(
-                'name as admin_name',
-                DB::raw('MAX(created_at) as last_message_time'),
-                DB::raw('COUNT(CASE WHEN is_read = 0 AND sender_type = "admin" THEN 1 END) as unread_count')
-            )
+        // Get all messages for this owner (both sent and received)
+        $messages = DB::table('messages')
             ->where('user_id', $user->user_id)
-            ->where('sender_type', 'admin') // Only admin messages to owner
-            ->groupBy('name')
-            ->orderBy('last_message_time', 'desc')
+            ->orderBy('created_at', 'asc')
             ->get();
+        
+        // Group messages by the person they're communicating with
+        $conversations = $messages->groupBy('name')->map(function($conversationMessages, $contactName) use ($user) {
+            // Determine if this is a client inquiry or admin conversation
+            $isClientInquiry = $conversationMessages->first()->sender_type === 'client';
+            
+            // Get the latest message time
+            $lastMessageTime = $conversationMessages->max('created_at');
+            
+            // Count unread messages (messages not sent by the owner/admin)
+            $unreadCount = $conversationMessages->filter(function($message) use ($user) {
+                // For client inquiries, count messages from the client
+                // For admin conversations, count messages from the admin
+                return !$message->is_read && (
+                    ($message->sender_type === 'client') || 
+                    ($message->sender_type === 'admin')
+                );
+            })->count();
+            
+            return (object) [
+                'contact_name' => $contactName,
+                'last_message_time' => $lastMessageTime,
+                'unread_count' => $unreadCount,
+                'is_client_inquiry' => $isClientInquiry,
+                'property_id' => $conversationMessages->first()->property_id ?? null
+            ];
+        })->values();
+        
+        // Sort by last_message_time in descending order
+        return $conversations->sortByDesc(function($conversation) {
+            return $conversation->last_message_time ?? '1970-01-01 00:00:00';
+        })->values();
     }
 
     /**
@@ -305,7 +326,10 @@ class ChatHelper
                 DB::raw('MIN(property_id) as property_id') // Get one property ID for reference
             )
             ->where('user_id', $user->user_id)
-            ->where('sender_type', 'client')
+            ->where(function($query) {
+                $query->where('sender_type', 'client')
+                      ->orWhere('sender_type', 'owner_reply_to_client');
+            })
             ->groupBy('name'); // Group by client name only, not by property_id
         
         // Combine both queries using union
@@ -387,6 +411,19 @@ class ChatHelper
                       // Client inquiries to owner
                       ->orWhere('sender_type', 'client');
             })
+            ->where('is_read', false)
+            ->count();
+    }
+
+    /**
+     * Get total unread client inquiries count for a specific client
+     */
+    public static function getClientUnreadInquiriesCount($clientName)
+    {
+        // Get all unread messages for this client where sender is not the client (i.e., replies from owners)
+        return DB::table('messages')
+            ->where('name', $clientName)
+            ->where('sender_type', '!=', 'client') // Replies from owners/admins
             ->where('is_read', false)
             ->count();
     }

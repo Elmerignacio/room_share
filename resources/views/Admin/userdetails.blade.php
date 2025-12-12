@@ -1,4 +1,4 @@
-<x-layout />
+ <x-layout />
 <x-admin.sidebar />
 
 <main class="flex-1 p-6 overflow-y-auto bg-gradient-to-br from-gray-900 to-gray-800 text-white">
@@ -116,6 +116,61 @@
                     </div>
                 </form>
             </div>
+
+            <!-- GCash Payment Details -->
+            <div>
+                <h3 class="text-lg font-medium text-gray-200 mb-4">GCash Payment Details</h3>
+                <div class="bg-gray-700/30 border border-gray-600 rounded-xl p-6">
+                    <p class="text-gray-400 mb-6">Set up your GCash account details for payment transactions</p>
+                    
+                    <form id="gcashForm" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400 mb-1">GCash Name</label>
+                                <input type="text" id="gcashName" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300" 
+                                       value="{{ $user->gcash_name ?? '' }}" placeholder="Enter your GCash registered name">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400 mb-1">GCash Number</label>
+                                <input type="tel" id="gcashNumber" class="w-full px-4 py-3 bg-gray-700/50 backdrop-blur-sm border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-white placeholder-gray-500 transition-all duration-300" 
+                                       value="{{ $user->gcash_number ?? '' }}" placeholder="0912 345 6789">
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-400 mb-1">GCash QR Code</label>
+                            <div class="flex flex-col md:flex-row gap-6">
+                                <div class="flex-shrink-0">
+                                    @if(isset($user->gcash_qr_code) && $user->gcash_qr_code)
+                                        <img src="{{ asset('storage/admin_qr_code/' . $user->gcash_qr_code) }}" alt="GCash QR Code" class="w-48 h-48 object-contain border-2 border-cyan-500/50 rounded-xl shadow-lg" id="gcashQrPreview">
+                                    @else
+                                        <div class="bg-gray-700/50 border-2 border-dashed border-gray-600 rounded-xl w-48 h-48 flex items-center justify-center text-gray-400" id="gcashQrPreview">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                            </svg>
+                                        </div>
+                                    @endif
+                                </div>
+                                <div class="flex flex-col justify-center flex-grow">
+                                    <p class="text-sm text-gray-400 mb-4">Upload your GCash QR code for easy payment transactions</p>
+                                    <div>
+                                        <input type="file" id="gcashQrCodeInput" class="hidden" accept="image/*">
+                                        <button type="button" id="uploadQrBtn" class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-500 hover:to-blue-500 focus:outline-none transition-all duration-300 shadow-lg hover:shadow-cyan-500/20">
+                                            Upload QR Code
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-500 hover:to-blue-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 transition-all duration-300 shadow-lg hover:shadow-cyan-500/20">
+                                Save GCash Details
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 </main>
@@ -130,7 +185,10 @@ window.userData = {
     lastName: "{{ explode(' ', $user->name)[1] ?? '' }}",
     email: "{{ $user->email }}",
     phone: "{{ $user->contact_number ?? '' }}",
-    avatar: "{{ $user->avatar ?? '' }}"
+    avatar: "{{ $user->avatar ?? '' }}",
+    gcashName: "{{ $user->gcash_name ?? '' }}",
+    gcashNumber: "{{ $user->gcash_number ?? '' }}",
+    gcashQrCode: "{{ $user->gcash_qr_code ?? '' }}"
 };
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -305,6 +363,139 @@ document.addEventListener('DOMContentLoaded', function() {
             console.error('Error:', error);
             alert('An error occurred while changing your password. Please try again.');
         });
+    });
+    
+    // Handle GCash QR code upload button
+    document.getElementById('uploadQrBtn').addEventListener('click', function() {
+        document.getElementById('gcashQrCodeInput').click();
+    });
+    
+    // Handle GCash QR code file selection
+    document.getElementById('gcashQrCodeInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            // Create FormData object for GCash QR code
+            const formData = new FormData();
+            formData.append('gcash_qr_code', file);
+            formData.append('gcash_name', document.getElementById('gcashName').value);
+            formData.append('gcash_number', document.getElementById('gcashNumber').value);
+            
+            // Show loading message
+            const originalBtnText = document.getElementById('uploadQrBtn').innerHTML;
+            document.getElementById('uploadQrBtn').innerHTML = 'Uploading...';
+            document.getElementById('uploadQrBtn').disabled = true;
+            
+            // Send data to server
+            fetch('{{ route("admin.userdetails.update") }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Restore button
+                document.getElementById('uploadQrBtn').innerHTML = originalBtnText;
+                document.getElementById('uploadQrBtn').disabled = false;
+                
+                if (data.success) {
+                    // Update QR code image on page
+                    if (data.user && data.user.gcash_qr_code) {
+                        document.querySelector('#gcashQrPreview img')?.remove();
+                        const qrContainer = document.querySelector('#gcashQrPreview');
+                        if (qrContainer) {
+                            qrContainer.innerHTML = `<img src="/storage/admin_qr_code/${data.user.gcash_qr_code}" alt="GCash QR Code" class="w-48 h-48 object-contain border-2 border-cyan-500/50 rounded-xl shadow-lg">`;
+                        }
+                    }
+                    
+                    // Update session data
+                    if (data.user) {
+                        window.userData.gcashName = (data.user.gcash_name !== undefined) ? data.user.gcash_name : window.userData.gcashName;
+                        window.userData.gcashNumber = (data.user.gcash_number !== undefined) ? data.user.gcash_number : window.userData.gcashNumber;
+                        window.userData.gcashQrCode = (data.user.gcash_qr_code !== undefined) ? data.user.gcash_qr_code : window.userData.gcashQrCode;
+                        
+                        // Update form fields
+                        if (data.user.gcash_name !== undefined) {
+                            document.getElementById('gcashName').value = data.user.gcash_name;
+                        }
+                        if (data.user.gcash_number !== undefined) {
+                            document.getElementById('gcashNumber').value = data.user.gcash_number;
+                        }
+                    }
+                    
+                    // Show success message
+                    alert(data.message);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                // Restore button
+                document.getElementById('uploadQrBtn').innerHTML = originalBtnText;
+                document.getElementById('uploadQrBtn').disabled = false;
+                
+                console.error('Error:', error);
+                alert('An error occurred while updating your GCash details. Please try again.');
+            });
+        }
+    });
+    
+    // Handle GCash form submission
+    document.getElementById('gcashForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Check if a new QR code file has been selected
+        const qrCodeFile = document.getElementById('gcashQrCodeInput').files[0];
+        
+        // If a file is selected, it has already been handled by the change event
+        // We just need to update the GCash name and number if they have changed
+        if (!qrCodeFile) {
+            // If no file is selected, update GCash name and number only
+            const formData = {
+                gcash_name: document.getElementById('gcashName').value,
+                gcash_number: document.getElementById('gcashNumber').value
+            };
+            
+            // Send data to server
+            fetch('{{ route("admin.userdetails.update") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update session data
+                    window.userData.gcashName = (formData.gcash_name !== undefined) ? formData.gcash_name : window.userData.gcashName;
+                    window.userData.gcashNumber = (formData.gcash_number !== undefined) ? formData.gcash_number : window.userData.gcashNumber;
+                    
+                    // Update form fields to reflect saved data
+                    if (formData.gcash_name !== undefined) {
+                        document.getElementById('gcashName').value = formData.gcash_name;
+                    }
+                    if (formData.gcash_number !== undefined) {
+                        document.getElementById('gcashNumber').value = formData.gcash_number;
+                    }
+                    
+                    // Show success message
+                    alert(data.message);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while updating your GCash details. Please try again.');
+            });
+        } else {
+            // If a file was selected, it was already uploaded via the change event
+            // Just show a success message
+            alert('GCash details updated successfully.');
+        }
     });
 });
 </script>

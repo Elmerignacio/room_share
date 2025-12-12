@@ -96,16 +96,28 @@
                         data-status="{{ $property->status }}"
                         @php
                             $images = is_string($property->images) ? json_decode($property->images, true) : $property->images;
-                            // Ensure we're working with an array of image paths with 'uploads/' prefix
+                            // Ensure we're working with an array of image paths with proper handling for both old and new storage locations
                             if (is_array($images)) {
-                                // Make sure each image path starts with 'uploads/'
+                                // Handle image paths for both old and new storage locations
                                 $images = array_map(function($img) {
                                     $imgPath = is_string($img) ? $img : (isset($img['path']) ? $img['path'] : (string)$img);
-                                    // If the path doesn't start with 'uploads/', add it
-                                    if (!str_starts_with($imgPath, 'uploads/')) {
-                                        return 'uploads/' . $imgPath;
+                                    // Handle different path scenarios:
+                                    // 1. If it's already a full URL, use as is
+                                    if (filter_var($imgPath, FILTER_VALIDATE_URL)) {
+                                        return $imgPath;
                                     }
-                                    return $imgPath;
+                                    // 2. If it has 'storage/landlord_properties/' prefix, use as is with asset helper
+                                    elseif (str_starts_with($imgPath, 'storage/landlord_properties/')) {
+                                        return $imgPath;
+                                    }
+                                    // 3. If it has 'uploads/' prefix, use as is with asset helper (backward compatibility)
+                                    elseif (str_starts_with($imgPath, 'uploads/')) {
+                                        return $imgPath;
+                                    }
+                                    // 4. If it doesn't have either prefix, assume it's in the new location
+                                    else {
+                                        return 'storage/landlord_properties/' . $imgPath;
+                                    }
                                 }, $images);
                             }
                             $firstImage = is_array($images) && !empty($images) ? $images[0] : null;
@@ -115,13 +127,6 @@
                         
                         <td class="px-4 py-3 whitespace-nowrap">
                             <div class="flex items-center">
-                                @if(isset($property->landlord_avatar) && $property->landlord_avatar)
-                                    <img src="{{ asset($property->landlord_avatar) }}" alt="{{ $property->owner_name }}" class="w-8 h-8 rounded-full object-cover mr-2">
-                                @else
-                                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold mr-2 text-xs">
-                                        {{ substr($property->owner_name, 0, 1) }}
-                                    </div>
-                                @endif
                                 <div class="text-sm">
                                     {{ $property->owner_name }}
                                     @if(isset($highlightProperty) && $highlightProperty === $property->apartment)
@@ -165,16 +170,30 @@
                         <td class="px-4 py-3 whitespace-nowrap">      
                             @php
                                 $images = is_string($property->images) ? json_decode($property->images, true) : $property->images;
-                                // Ensure we're working with an array of image paths with 'uploads/' prefix
+                                // Ensure we're working with an array of image paths with proper handling for both old and new storage locations
                                 if (is_array($images)) {
-                                    // Make sure each image path starts with 'uploads/'
+                                    // Handle image paths for both old and new storage locations
                                     $images = array_map(function($img) {
                                         $imgPath = is_string($img) ? $img : (isset($img['path']) ? $img['path'] : (string)$img);
-                                        // If the path doesn't start with 'uploads/', add it
-                                        if (!str_starts_with($imgPath, 'uploads/')) {
-                                            return 'uploads/' . $imgPath;
+                                        // Remove any escaped slashes that might be in the database
+                                        $imgPath = str_replace('\\/', '/', $imgPath);
+                                        // Handle different path scenarios:
+                                        // 1. If it's already a full URL, use as is
+                                        if (filter_var($imgPath, FILTER_VALIDATE_URL)) {
+                                            return $imgPath;
                                         }
-                                        return $imgPath;
+                                        // 2. If it has 'storage/landlord_properties/' prefix, use as is with asset helper
+                                        elseif (str_starts_with($imgPath, 'storage/landlord_properties/')) {
+                                            return $imgPath;
+                                        }
+                                        // 3. If it has 'uploads/' prefix, use as is with asset helper (backward compatibility)
+                                        elseif (str_starts_with($imgPath, 'uploads/')) {
+                                            return $imgPath;
+                                        }
+                                        // 4. If it doesn't have either prefix, assume it's in the new location
+                                        else {
+                                            return 'storage/landlord_properties/' . $imgPath;
+                                        }
                                     }, $images);
                                 }
                             @endphp

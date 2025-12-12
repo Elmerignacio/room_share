@@ -33,7 +33,7 @@
       <div>
         <h1 class="text-2xl font-bold">{{ $property->apartment }}</h1>
         <p class="text-gray-600">{{ $property->location }}</p>
-        <span class="text-green-600 font-medium">✔ Available for Booking</span>
+        <span class="text-green-600 font-medium">✔ Available for Renting</span>
       </div>
 
       <!-- Enhanced Header Image Gallery -->
@@ -125,9 +125,9 @@
       </div>
 
       <!-- Map Section -->
-      <div class="bg-white p-4 rounded shadow">
+      <div class="bg-white p-4 rounded shadow relative" style="z-index: 0; position: relative;">
         <h2 class="text-lg font-semibold mb-3">Property Location</h2>
-        <div id="propertyMap" class="w-full h-80 rounded-lg"></div>
+        <div id="propertyMap" class="w-full h-80 rounded-lg" style="z-index: 0; position: relative;"></div>
         <div class="mt-2 text-sm text-gray-600">
           <p><strong>Address:</strong> {{ $property->location }}</p>
           <p><strong>Coordinates:</strong> {{ $property->latitude }}, {{ $property->longitude }}</p>
@@ -163,10 +163,29 @@
             <p class="font-bold text-lg">{{ $property->area }} sqm</p>
           </div>
         </div>
+        
+        <!-- Security Deposit -->
+        <div class="mt-4 pt-4 border-t border-gray-200">
+          <p class="text-sm text-gray-500">Security Deposit</p>
+          <p class="font-bold text-lg">
+            @if(isset($property->rental_type) && $property->rental_type === 'Daily rentals')
+              ₱{{ number_format($property->price / 30, 2) }}
+            @else
+              ₱{{ number_format($property->price, 2) }}
+            @endif
+          </p>
+        </div>
+        
         <!-- Book Now Button -->
         <div class="mt-4">
-          <button id="bookNowBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">
-            Book Now
+          <button onclick="document.getElementById('applicationModal').classList.remove('hidden')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">
+           Rental Application
+          </button>
+        </div>
+        <!-- Schedule Visit Button -->
+        <div class="mt-4">
+          <button onclick="document.getElementById('visitModal').classList.remove('hidden')" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">
+           Schedule Apartment Visit
           </button>
         </div>
       </div>
@@ -198,7 +217,7 @@
         <h3 class="font-semibold text-lg mb-3">Property Owner</h3>
         <div class="flex items-center space-x-4">
           <!-- Owner Avatar -->
-          <img src="{{ $property->avatar ? asset($property->avatar) : 'https://via.placeholder.com/100' }}" 
+          <img src="{{ $property->avatar ?: 'https://via.placeholder.com/100' }}" 
                alt="Owner Avatar" 
                class="w-16 h-16 rounded-full object-cover border-2 border-gray-200">
           
@@ -238,359 +257,1040 @@
     </div>
   </div>
 
-  <!-- Booking Modal -->
-  <div id="bookingModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden overflow-y-auto py-4">
-    <div class="bg-white rounded-xl p-6 w-full max-w-2xl mx-4 shadow-2xl my-auto">
+<!-- Success Modal -->
+<div id="successModal" class="fixed inset-0 flex items-center justify-center z-50 hidden overflow-y-auto py-4" style="background-color: rgba(0, 0, 0, 0.3);">
+  <div class="bg-white rounded-xl p-6 w-full max-w-md mx-4 shadow-2xl my-auto">
+    <div class="text-center">
+      <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4">
+        <svg class="h-10 w-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+        </svg>
+      </div>
+      <h3 class="text-2xl font-bold text-gray-900 mb-2">Inquiry Sent!</h3>
+      <p class="text-gray-600 mb-6">Your inquiry has been sent to the property owner.</p>
+      <p id="success_inquiry_reference" class="text-sm font-medium text-gray-900 mb-6 bg-gray-50 p-3 rounded-lg"></p>
+      <div id="inquiryInstructions" class="bg-blue-50 rounded-xl p-5 mb-6 border border-blue-100">
+        <h4 class="font-bold text-blue-800 mb-3 text-lg">Next Steps</h4>
+        <ul class="text-sm text-blue-700 text-left space-y-2">
+          <li class="flex items-start">
+            <svg class="w-5 h-5 text-blue-500 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+            <span>Wait for the property owner to respond to your inquiry</span>
+          </li>
+          <li class="flex items-start">
+            <svg class="w-5 h-5 text-blue-500 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+            <span>You will receive a response via email shortly</span>
+          </li>
+          <li class="flex items-start">
+            <svg class="w-5 h-5 text-blue-500 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+            <span>Check your inquiry status in your account</span>
+          </li>
+        </ul>
+      </div>
+      <button id="closeSuccessModal" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3 px-4 rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all font-medium shadow-md hover:shadow-lg">
+        View My Inquiries
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Application Modal -->
+<div id="applicationModal" class="fixed inset-0 flex items-center justify-center z-40 hidden overflow-y-auto py-4" style="background-color: rgba(0, 0, 0, 0.3);">
+  <div class="bg-white rounded-2xl shadow-xl overflow-hidden max-w-3xl w-full mx-4 my-auto max-h-[90vh] overflow-y-auto">
+    <div class="p-1 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
+    
+    <div class="p-8">
       <div class="flex justify-between items-center mb-6">
-        <h3 class="text-xl font-bold text-gray-800">Book This Apartment</h3>
-        <button id="closeModal" class="text-gray-500 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <h3 class="text-2xl font-bold text-gray-800">Apply for {{ $property->apartment }}</h3>
+        <button onclick="document.getElementById('applicationModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-700">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
         </button>
       </div>
       
-      <form id="bookingForm">
+      <form id="applicationForm" action="{{ route('client.applications.submit') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
         @csrf
         <input type="hidden" name="property_id" value="{{ $property->property_id }}">
         
+        <!-- Success Message -->
+        @if(session('success'))
+          <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
+            <strong class="font-bold">Success! </strong>
+            <span class="block sm:inline">{{ session('success') }}</span>
+          </div>
+        @endif
+        
+        <!-- Error Message -->
+        @if(session('error'))
+          <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+            <strong class="font-bold">Error! </strong>
+            <span class="block sm:inline">{{ session('error') }}</span>
+          </div>
+        @endif
+        
+        <!-- Validation Errors -->
+        @if($errors->any())
+          <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+            <strong class="font-bold">Whoops! </strong>
+            <span class="block sm:inline">Please correct the errors below.</span>
+            <ul class="list-disc list-inside mt-2">
+              @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+              @endforeach
+            </ul>
+          </div>
+        @endif
+        
+        <!-- Proof of Income -->
         <div class="mb-6">
-          <div class="flex items-center space-x-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100">
-            <div class="flex-shrink-0">
-              <div class="bg-blue-100 p-3 rounded-lg">
-                <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
-                </svg>
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">1</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Proof of Income (optional)</h4>
+              <p class="text-gray-600 text-sm">Upload your payslip, COE, or bank statement</p>
+            </div>
+          </div>
+          
+          <div class="space-y-4">
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Income Document Type</label>
+              <div class="flex space-x-4">
+                <label class="inline-flex items-center">
+                  <input type="radio" class="form-radio text-blue-600" name="income_document_type" value="payslip" {{ old('income_document_type') == 'payslip' ? 'checked' : '' }}>
+                  <span class="ml-2">Payslip</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="radio" class="form-radio text-blue-600" name="income_document_type" value="coe" {{ old('income_document_type') == 'coe' ? 'checked' : '' }}>
+                  <span class="ml-2">COE</span>
+                </label>
+                <label class="inline-flex items-center">
+                  <input type="radio" class="form-radio text-blue-600" name="income_document_type" value="bank_statement" {{ old('income_document_type') == 'bank_statement' ? 'checked' : '' }}>
+                  <span class="ml-2">Bank Statement</span>
+                </label>
               </div>
             </div>
-            <div class="flex-1">
-              <p class="font-bold text-gray-800 text-base">{{ $property->apartment }}</p>
-              <p class="text-sm text-gray-600">{{ $property->location }}</p>
-              <p class="text-lg font-bold text-blue-600 mt-1">
-                @if(isset($property->rental_type) && $property->rental_type === 'Daily rentals')
-                  ₱{{ number_format($property->price / 30, 2) }}/night
-                @else
-                  ₱{{ number_format($property->price, 2) }}/month
-                @endif
-              </p>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Upload File</label>
+              <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 w-full text-center cursor-pointer hover:border-blue-400 transition duration-300">
+                <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                <p class="text-gray-600">Drag & drop your file here or <span class="text-blue-500">browse files</span></p>
+                <p class="text-sm text-gray-500 mt-1">JPG, PNG, or PDF (Max 5MB)</p>
+                <input type="file" name="income_document" class="hidden" accept="image/*,application/pdf">
+              </div>
             </div>
           </div>
         </div>
         
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          <div>
-            <label class="block text-gray-700 text-sm font-bold mb-2" for="move_in_date">
-              Move-in Date
-            </label>
-            <div class="relative">
-              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                </svg>
-              </div>
-              <input type="date" id="move_in_date" name="move_in_date" class="w-full pl-10 pr-3 py-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" min="{{ date('Y-m-d', strtotime('+1 day')) }}" required>
+        <!-- Desired Move-in Date -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">2</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Desired Move-in Date (required)</h4>
+              <p class="text-gray-600 text-sm">When would you like to move in?</p>
             </div>
           </div>
           
           <div>
-            <label class="block text-gray-700 text-sm font-bold mb-2" for="duration">
-              @if(isset($property->rental_type) && $property->rental_type === 'Daily rentals')
-                Duration (Nights)
-              @else
-                Duration (Months)
-              @endif
-            </label>
-            <div class="relative">
-              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-              </div>
-              <select id="duration" name="duration" class="w-full pl-10 pr-8 py-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none" required>
-                @if($property->rental_type === 'Daily rentals')
-                  @for ($i = 1; $i <= 365; $i++)
-                    <option value="{{ $i }}" {{ $i == 1 ? 'selected' : '' }}>{{ $i }} Night{{ $i > 1 ? 's' : '' }}</option>
-                  @endfor
-                @else
-                  @for ($i = 1; $i <= 24; $i++)
-                    <option value="{{ $i }}" {{ $i == 1 ? 'selected' : '' }}>{{ $i }} Month{{ $i > 1 ? 's' : '' }}</option>
-                  @endfor
-                @endif
-              </select>
-              <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                </svg>
-              </div>
-            </div>
+            <input type="date" name="move_in_date" value="{{ old('move_in_date') }}" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300" required>
           </div>
         </div>
         
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          <div>
-            <label class="block text-gray-700 text-sm font-bold mb-2" for="number_of_guests">
-              Number of Guests
-            </label>
-            <div class="relative">
-              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                </svg>
-              </div>
-              <input type="number" id="number_of_guests" name="number_of_guests" min="1" max="20" class="w-full pl-10 pr-3 py-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" value="1" required>
+        <!-- Message to Landlord -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">3</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Message to Landlord (optional)</h4>
+              <p class="text-gray-600 text-sm">Introduce yourself or share any concerns</p>
             </div>
           </div>
           
           <div>
-            <label class="block text-gray-700 text-sm font-bold mb-2" for="contact_number">
-              Contact Number
-            </label>
-            <div class="relative">
-              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
-                </svg>
-              </div>
-              <input type="tel" id="contact_number" name="contact_number" class="w-full pl-10 pr-3 py-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Contact number" value="{{ $user['contact_number'] ?? '' }}" required>
-            </div>
+            <textarea name="message_to_landlord" placeholder="Write your message here..." rows="4" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300">{{ old('message_to_landlord') }}</textarea>
           </div>
         </div>
         
-        <div class="mb-4">
-          <label class="block text-gray-700 text-sm font-bold mb-2" for="special_requirements">
-            Special Requirements (Optional)
-          </label>
-          <textarea id="special_requirements" name="special_requirements" class="w-full px-4 py-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" rows="3" placeholder="Any special requests..."></textarea>
-        </div>
-        
-        <div class="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100">
-          <h4 class="font-bold text-gray-800 mb-3 text-lg">Booking Summary</h4>
-          <div class="space-y-3">
-            <div class="flex justify-between text-sm">
-              <span class="text-gray-600">
-                @if($property->rental_type === 'Daily rentals')
-                  Nightly Rate:
-                @else
-                  Monthly Rate:
-                @endif
-              </span>
-              <span class="font-medium">
-                @if($property->rental_type === 'Daily rentals')
-                  ₱{{ number_format($property->price / 30, 2) }}
-                @else
-                  ₱{{ number_format($property->price, 2) }}
-                @endif
-              </span>
-            </div>
-            <div class="flex justify-between text-sm">
-              <span class="text-gray-600">Duration:</span>
-              <span class="font-medium" id="duration_display">
-                @if($property->rental_type === 'Daily rentals')
-                  1 Night
-                @else
-                  1 Month
-                @endif
-              </span>
-            </div>
-            <div class="flex justify-between pt-3 border-t border-gray-200 text-base">
-              <span class="text-gray-800 font-bold">Total:</span>
-              <span class="text-gray-800 font-bold" id="total_amount">
-                @if($property->rental_type === 'Daily rentals')
-                  ₱{{ number_format($property->price / 30, 2) }}
-                @else
-                  ₱{{ number_format($property->price, 2) }}
-                @endif
-              </span>
-            </div>
-            <div class="flex justify-between text-base">
-              <span class="text-green-600 font-bold">Deposit (20%):</span>
-              <span class="text-green-600 font-bold" id="deposit_amount">
-                @if($property->rental_type === 'Daily rentals')
-                  ₱{{ number_format(($property->price / 30) * 0.2, 2) }}
-                @else
-                  ₱{{ number_format($property->price * 0.2, 2) }}
-                @endif
-              </span>
-            </div>
-          </div>
-        </div>
-        
+        <!-- Number of Occupants -->
         <div class="mb-6">
-          <label class="flex items-start">
-            <input type="checkbox" class="form-checkbox mt-1 h-5 w-5 text-blue-600 rounded focus:ring-blue-500" required>
-            <span class="ml-3 text-gray-700 text-sm">I agree to the <a href="#" class="text-blue-600 hover:underline font-medium">Terms</a> and <a href="#" class="text-blue-600 hover:underline font-medium">Privacy Policy</a></span>
-          </label>
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">4</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Number of Occupants (required)</h4>
+              <p class="text-gray-600 text-sm">How many people will be living in the property?</p>
+            </div>
+          </div>
+          
+          <div class="mt-2">
+            <label for="number_of_occupants" class="block text-gray-700 font-medium mb-2">Number of Occupants</label>
+            <div class="relative">
+              <input type="number" id="number_of_occupants" name="number_of_occupants" min="1" max="10" value="{{ old('number_of_occupants') }}" 
+                     class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300 pr-12" 
+                     placeholder="Enter number of occupants (1-10)" required>
+              <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-500">
+                people
+              </div>
+            </div>
+            <p class="mt-1 text-sm text-gray-500">Enter the number of people who will be living in the property (1-10)</p>
+          </div>
         </div>
         
-        <div class="flex flex-col sm:flex-row gap-3">
-          <button id="cancelBooking" type="button" class="flex-1 px-4 py-3 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-medium transition-colors">
+        <!-- Contract Duration -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">5</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Contract Duration (required)</h4>
+              <p class="text-gray-600 text-sm">How many months do you plan to stay?</p>
+            </div>
+          </div>
+          
+          <div class="mt-2">
+            <label for="contract_duration" class="block text-gray-700 font-medium mb-2">Number of Months</label>
+            <div class="relative">
+              <input type="number" id="contract_duration" name="contract_duration" min="1" max="60" value="{{ old('contract_duration') }}" 
+                     class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300 pr-12" 
+                     placeholder="Enter number of months (1-60)" required>
+              <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-500">
+                months
+              </div>
+            </div>
+            <p class="mt-1 text-sm text-gray-500">Enter the number of months you plan to stay (1-60 months)</p>
+          </div>
+        </div>
+  
+        <!-- ID Upload -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">6</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">ID Upload (required)</h4>
+              <p class="text-gray-600 text-sm">Upload a valid government-issued ID for verification</p>
+            </div>
+          </div>
+          
+          <div>
+            <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 w-full text-center cursor-pointer hover:border-blue-400 transition duration-300">
+              <i class="fas fa-id-card text-3xl text-gray-400 mb-2"></i>
+              <p class="text-gray-600">Drag & drop your ID here or <span class="text-blue-500">browse files</span></p>
+              <p class="text-sm text-gray-500 mt-1">JPG, PNG, or PDF (Max 5MB)</p>
+              <input type="file" name="valid_id" class="hidden" accept="image/*,application/pdf" required>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Terms & Conditions -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">7</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Terms & Conditions Confirmation (required)</h4>
+              <p class="text-gray-600 text-sm">Please agree to our rental terms</p>
+            </div>
+          </div>
+          
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <label class="flex items-start">
+              <input type="checkbox" name="terms_agreed" class="mt-1 text-blue-600" {{ old('terms_agreed') ? 'checked' : '' }} required>
+              <span class="ml-3 text-gray-700">I agree to the rental terms and certify that the information provided is true.</span>
+            </label>
+          </div>
+
+               <!-- Success Message -->
+        @if(session('visit_success'))
+          <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
+            <strong class="font-bold">Success! </strong>
+            <span class="block sm:inline">{{ session('visit_success') }}</span>
+          </div>
+        @endif
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" onclick="document.getElementById('applicationModal').classList.add('hidden')" class="px-6 py-3 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition duration-300">
             Cancel
           </button>
-          <button id="confirmBooking" type="submit" class="flex-1 px-4 py-3 text-sm bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 font-medium transition-all shadow-md hover:shadow-lg">
-            Proceed to Payment
+          <button type="submit" class="px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-medium rounded-lg hover:from-blue-600 hover:to-indigo-700 transition duration-300 transform hover:-translate-y-0.5 shadow-lg hover:shadow-xl">
+            Submit Application
           </button>
         </div>
       </form>
     </div>
   </div>
-  <!-- Payment Modal -->
-  <div id="paymentModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden overflow-y-auto py-4">
-    <div class="bg-white rounded-xl p-6 w-full max-w-2xl mx-4 shadow-2xl my-auto">
+</div>
+
+<!-- Visit Request Modal -->
+<div id="visitModal" class="fixed inset-0 flex items-center justify-center z-40 hidden py-4" style="background-color: rgba(0, 0, 0, 0.3);">
+  <div class="bg-white rounded-2xl shadow-xl overflow-hidden max-w-3xl w-full mx-4 my-auto max-h-[90vh] overflow-y-auto">
+    <div class="p-1 bg-gradient-to-r from-green-500 to-emerald-600"></div>
+    
+    <div class="p-8">
       <div class="flex justify-between items-center mb-6">
-        <h3 class="text-xl font-bold text-gray-800">Secure Payment</h3>
-        <button id="closePaymentModal" class="text-gray-500 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <h3 class="text-2xl font-bold text-gray-800">Schedule Apartment Visit</h3>
+        <button onclick="document.getElementById('visitModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-700">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
         </button>
       </div>
       
-      <div class="mb-6">
-        <div class="flex items-center space-x-4 p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-100">
-          <div class="flex-shrink-0">
-            <div class="bg-green-100 p-3 rounded-lg">
-              <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-            </div>
-          </div>
-          <div class="flex-1">
-            <p class="font-bold text-gray-800 text-base" id="payment_property_name"></p>
-            <p class="text-sm text-gray-600" id="payment_property_location"></p>
-            <div class="flex justify-between mt-2">
-              <p class="text-sm font-medium text-gray-800">Total: <span id="payment_total_amount" class="font-bold"></span></p>
-              <p class="text-sm font-bold text-green-600">Deposit: <span id="payment_deposit_amount"></span></p>
-            </div>
-          </div>
-        </div>
-      </div>
-      
-      <form id="paymentForm">
+      <form id="visitForm" action="{{ route('client.visit.submit') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
         @csrf
-        <input type="hidden" name="booking_id" id="booking_id">
-        <input type="hidden" name="payment_amount" id="payment_amount">
+        <input type="hidden" name="property_id" value="{{ $property->property_id }}">
         
+
+        
+        <!-- Error Message -->
+        @if(session('visit_error'))
+          <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+            <strong class="font-bold">Error! </strong>
+            <span class="block sm:inline">{{ session('visit_error') }}</span>
+          </div>
+        @endif
+        
+        <!-- Validation Errors -->
+        @if($errors->any())
+          <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+            <strong class="font-bold">Whoops! </strong>
+            <span class="block sm:inline">Please correct the errors below.</span>
+            <ul class="list-disc list-inside mt-2">
+              @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+              @endforeach
+            </ul>
+          </div>
+        @endif
+        
+        <!-- Tenant Information -->
         <div class="mb-6">
-          <label class="block text-gray-700 text-sm font-bold mb-3">
-            Select Payment Method
-          </label>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="payment-method flex flex-col items-center p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all group">
-              <input type="radio" name="payment_method" value="gcash" class="form-radio hidden" required checked>
-              <div class="mb-2 text-2xl">
-                <i class="fas fa-mobile-alt text-blue-500"></i>
-              </div>
-              <span class="text-sm font-medium text-gray-700 group-hover:text-blue-600">GCash</span>
-            </label>
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">1</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Tenant Information</h4>
+              <p class="text-gray-600 text-sm">Auto-filled from your account</p>
+            </div>
           </div>
-        </div>
-        
-        <!-- GCash Payment Details Section -->
-        <div id="gcashPaymentDetails" class="mb-6">
-          <div class="bg-blue-50 rounded-xl p-5 border border-blue-100">
-            <h4 class="font-bold text-gray-800 mb-4 text-lg">GCash Payment Details</h4>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-              <div class="bg-white p-3 rounded-lg border border-gray-200">
-                <p class="text-xs text-gray-500 mb-1">Account Name</p>
-                <p class="font-medium text-sm" id="gcash_account_name">{{ $property->gcash_account_name ?? 'N/A' }}</p>
-              </div>
-              <div class="bg-white p-3 rounded-lg border border-gray-200">
-                <p class="text-xs text-gray-500 mb-1">Account Number</p>
-                <p class="font-medium text-sm" id="gcash_account_number">{{ $property->gcash_account_number ?? 'N/A' }}</p>
-              </div>
+          
+          <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Full Name</label>
+              <input type="text" name="full_name" value="{{ isset($user) && is_array($user) ? $user['name'] : '' }}" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition duration-300" readonly>
             </div>
             
-            <div id="qrCodeContainer" class="mb-5 flex flex-col items-center" style="display: none;">
-              <p class="text-sm text-gray-700 font-medium mb-3">Scan QR Code to Pay</p>
-              <img id="gcash_qr_code" alt="GCash QR Code" class="w-48 h-48 object-contain rounded-xl border-4 border-white p-4 bg-white shadow-lg" onerror="this.onerror=null; this.src='https://via.placeholder.com/150x150?text=QR+Error'">
-              <p class="text-xs text-gray-600 mt-2 text-center">Open GCash app > Scan QR</p>
-            </div>
-            
-            <div id="noQrCodeMessage" class="mb-5 flex flex-col items-center py-4" style="display: none;">
-              <p class="text-sm text-gray-700 font-medium mb-3">QR Code Not Available</p>
-              <div class="w-48 h-48 bg-gray-200 rounded-xl flex items-center justify-center border-2 border-gray-300">
-                <svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-                </svg>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Contact Number</label>
+                <input type="text" name="contact_number" value="{{ isset($user) && is_array($user) && isset($user['contact_number']) ? $user['contact_number'] : '' }}" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition duration-300" readonly>
               </div>
-            </div>
-            
-            <div class="mt-4">
-              <label class="block text-gray-700 text-sm font-bold mb-2">GCash Reference Number</label>
-              <input type="text" id="paymentReference" name="payment_reference" placeholder="Enter GCash reference number" class="w-full px-4 py-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
-              <p class="mt-2 text-xs text-gray-500">Enter the reference number after completing your GCash payment</p>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Email Address</label>
+                <input type="email" name="email" value="{{ isset($user) && is_array($user) ? $user['email'] : '' }}" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition duration-300" readonly>
+              </div>
             </div>
           </div>
         </div>
         
-        <div class="flex flex-col sm:flex-row gap-3">
-          <button id="backToBooking" type="button" class="flex-1 px-4 py-3 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-medium transition-colors">
-            Back to Booking
+        <!-- Apartment Information -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">2</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Apartment Information</h4>
+              <p class="text-gray-600 text-sm">Auto-filled property details</p>
+            </div>
+          </div>
+          
+          <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Property Name / Unit Name</label>
+              <input type="text" name="property_name" value="{{ $property->apartment }}" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition duration-300" readonly>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Address</label>
+              <input type="text" name="address" value="{{ $property->location }}" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition duration-300" readonly>
+            </div>
+            
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Landlord Name</label>
+              <input type="text" name="landlord_name" value="{{ $property->owner_name ?? '' }}" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition duration-300" readonly>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Preferred Visit Schedule -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">3</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Preferred Visit Schedule</h4>
+              <p class="text-gray-600 text-sm">Select your preferred dates and times</p>
+            </div>
+          </div>
+          
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Preferred Date (required)</label>
+                <input type="date" name="preferred_date" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition duration-300" required>
+              </div>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Preferred Time (required)</label>
+                <input type="time" name="preferred_time" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition duration-300" required>
+              </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Alternative Date (optional)</label>
+                <input type="date" name="alternative_date" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition duration-300">
+              </div>
+              
+              <div>
+                <label class="block text-gray-700 font-medium mb-2">Alternative Time (optional)</label>
+                <input type="time" name="alternative_time" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition duration-300">
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Purpose of Visit -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">4</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Purpose of Visit</h4>
+              <p class="text-gray-600 text-sm">Select the purpose of your visit</p>
+            </div>
+          </div>
+          
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+              <label class="cursor-pointer">
+                <input type="radio" name="purpose_of_visit" class="sr-only peer" value="First viewing" required>
+                <div class="text-center p-3 border border-gray-300 rounded-lg peer-checked:bg-green-50 peer-checked:border-green-500 peer-checked:font-semibold transition duration-300 h-full flex items-center justify-center">
+                  <span class="block font-medium">First viewing</span>
+                </div>
+              </label>
+              
+              <label class="cursor-pointer">
+                <input type="radio" name="purpose_of_visit" class="sr-only peer" value="Follow-up viewing" required>
+                <div class="text-center p-3 border border-gray-300 rounded-lg peer-checked:bg-green-50 peer-checked:border-green-500 peer-checked:font-semibold transition duration-300 h-full flex items-center justify-center">
+                  <span class="block font-medium">Follow-up viewing</span>
+                </div>
+              </label>
+              
+              <label class="cursor-pointer">
+                <input type="radio" name="purpose_of_visit" class="sr-only peer" value="Checking amenities" required>
+                <div class="text-center p-3 border border-gray-300 rounded-lg peer-checked:bg-green-50 peer-checked:border-green-500 peer-checked:font-semibold transition duration-300 h-full flex items-center justify-center">
+                  <span class="block font-medium">Checking amenities</span>
+                </div>
+              </label>
+              
+              <label class="cursor-pointer">
+                <input type="radio" name="purpose_of_visit" class="sr-only peer" value="Contract verification" required>
+                <div class="text-center p-3 border border-gray-300 rounded-lg peer-checked:bg-green-50 peer-checked:border-green-500 peer-checked:font-semibold transition duration-300 h-full flex items-center justify-center">
+                  <span class="block font-medium">Contract verification</span>
+                </div>
+              </label>
+              
+              <label class="cursor-pointer md:col-span-2">
+                <input type="radio" name="purpose_of_visit" class="sr-only peer" value="Others" id="purpose_others" required>
+                <div class="text-center p-3 border border-gray-300 rounded-lg peer-checked:bg-green-50 peer-checked:border-green-500 peer-checked:font-semibold transition duration-300 h-full flex items-center justify-center">
+                  <span class="block font-medium">Others</span>
+                </div>
+              </label>
+            </div>
+            
+            <div id="other_purpose_container" class="hidden mt-3">
+              <label class="block text-gray-700 font-medium mb-2">Please specify</label>
+              <input type="text" name="other_purpose" placeholder="Specify your purpose..." class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition duration-300">
+            </div>
+          </div>
+        </div>
+        
+        <!-- Additional Notes -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">5</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Additional Notes</h4>
+              <p class="text-gray-600 text-sm">Anything you want the landlord to know?</p>
+            </div>
+          </div>
+          
+          <div>
+            <textarea name="additional_notes" placeholder="Write any additional notes here..." rows="4" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition duration-300"></textarea>
+          </div>
+        </div>
+        
+        <!-- Verification Requirement -->
+        <div class="mb-6">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3">
+              <span class="text-sm font-bold">6</span>
+            </div>
+            <div>
+              <h4 class="font-semibold text-lg text-gray-800">Verification Requirement</h4>
+              <p class="text-gray-600 text-sm">Required for security purposes</p>
+            </div>
+          </div>
+          
+          <div class="space-y-6">
+            <!-- ID Upload -->
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Attach Valid ID (required)</label>
+              <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 w-full text-center cursor-pointer hover:border-green-400 transition duration-300">
+                <i class="fas fa-id-card text-3xl text-gray-400 mb-2"></i>
+                <p class="text-gray-600">Drag & drop your ID here or <span class="text-green-500">browse files</span></p>
+                <p class="text-sm text-gray-500 mt-1">JPG, PNG, or PDF (Max 5MB)</p>
+                <input type="file" name="valid_id" class="hidden" accept="image/*,application/pdf" required>
+              </div>
+            </div>
+            
+            <!-- Terms & Conditions -->
+            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+              <label class="flex items-start">
+                <input type="checkbox" name="terms_agreed" class="mt-1 text-green-600" required>
+                <span class="ml-3 text-gray-700">I agree to follow building rules, respect schedule, and avoid no-show.</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" onclick="document.getElementById('visitModal').classList.add('hidden')" class="px-6 py-3 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition duration-300">
+            Cancel
           </button>
-          <button id="confirmPayment" type="submit" class="flex-1 px-4 py-3 text-sm bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 font-medium transition-all shadow-md hover:shadow-lg">
-            Confirm Payment
+          <button type="submit" class="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-medium rounded-lg hover:from-green-600 hover:to-emerald-700 transition duration-300 transform hover:-translate-y-0.5 shadow-lg hover:shadow-xl">
+            Request Visit
           </button>
         </div>
       </form>
     </div>
   </div>
-  <!-- Success Modal -->
-  <div id="successModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden overflow-y-auto py-4">
-    <div class="bg-white rounded-xl p-6 w-full max-w-md mx-4 shadow-2xl my-auto">
-      <div class="text-center">
-        <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4">
-          <svg class="h-10 w-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-          </svg>
-        </div>
-        <h3 class="text-2xl font-bold text-gray-900 mb-2">Payment Successful!</h3>
-        <p class="text-gray-600 mb-6">Your booking has been confirmed.</p>
-        <p id="success_booking_reference" class="text-sm font-medium text-gray-900 mb-6 bg-gray-50 p-3 rounded-lg"></p>
-        <div id="paymentInstructions" class="bg-blue-50 rounded-xl p-5 mb-6 border border-blue-100">
-          <h4 class="font-bold text-blue-800 mb-3 text-lg">Next Steps</h4>
-          <ul class="text-sm text-blue-700 text-left space-y-2">
-            <li class="flex items-start">
-              <svg class="w-5 h-5 text-blue-500 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-              </svg>
-              <span>Wait for the property owner to verify your GCash payment</span>
-            </li>
-            <li class="flex items-start">
-              <svg class="w-5 h-5 text-blue-500 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-              </svg>
-              <span>You will receive a confirmation email shortly</span>
-            </li>
-            <li class="flex items-start">
-              <svg class="w-5 h-5 text-blue-500 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-              </svg>
-              <span>Check your booking status in your account</span>
-            </li>
-          </ul>
-        </div>
-        <button id="closeSuccessModal" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3 px-4 rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all font-medium shadow-md hover:shadow-lg">
-          View My Bookings
-        </button>
-      </div>
-    </div>
-  </div>
+</div>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      // Image gallery elements
-      const gallery = document.getElementById('bookingImageGallery');
-      const mainImage = document.getElementById('mainImage');
-      const mainImageContainer = document.getElementById('mainImageContainer');
-      const noImagesPlaceholder = document.getElementById('noImagesPlaceholder');
-      const prevImageBtn = document.getElementById('prevImageBtn');
-      const nextImageBtn = document.getElementById('nextImageBtn');
-      const imageCounter = document.getElementById('imageCounter');
-      const currentImageIndex = document.getElementById('currentImageIndex');
-      const totalImages = document.getElementById('totalImages');
-      const thumbnailStrip = document.getElementById('thumbnailStrip');
-      const assetPath = gallery.getAttribute('data-asset-path');
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Handle application form submission
+    const applicationForm = document.getElementById('applicationForm');
+    if (applicationForm) {
+      // Add file input click handlers
+      const fileInputs = applicationForm.querySelectorAll('input[type="file"]');
+      fileInputs.forEach(input => {
+        const container = input.closest('.border-dashed');
+        if (container) {
+          container.addEventListener('click', () => {
+            input.click();
+          });
+          
+          // Add drag and drop functionality
+          container.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            container.classList.add('border-blue-500', 'bg-blue-50');
+          });
+          
+          container.addEventListener('dragleave', () => {
+            container.classList.remove('border-blue-500', 'bg-blue-50');
+          });
+          
+          container.addEventListener('drop', (e) => {
+            e.preventDefault();
+            container.classList.remove('border-blue-500', 'bg-blue-50');
+            
+            if (e.dataTransfer.files.length) {
+              input.files = e.dataTransfer.files;
+              // Trigger change event to update UI
+              const event = new Event('change', { bubbles: true });
+              input.dispatchEvent(event);
+            }
+          });
+          
+          // Update UI when file is selected
+          input.addEventListener('change', function() {
+            if (this.files.length > 0) {
+              const fileName = this.files[0].name;
+              const fileSize = (this.files[0].size / 1024 / 1024).toFixed(2); // in MB
+              
+              // Update the container UI to show file info
+              const icon = container.querySelector('i');
+              const textElements = container.querySelectorAll('p');
+              
+              if (icon && textElements.length >= 2) {
+                icon.className = 'fas fa-file-alt text-3xl text-green-500 mb-2';
+                textElements[0].innerHTML = `<span class="font-medium">Selected:</span> ${fileName}`;
+                textElements[1].textContent = `Size: ${fileSize} MB`;
+              }
+            }
+          });
+        }
+      });
+      
+      // Handle form submission with AJAX
+      applicationForm.addEventListener('submit', function(e) {
+        e.preventDefault(); // Prevent default form submission
+        
+        // Show confirmation alert
+        if (!confirm('Are you sure you want to submit this application?')) {
+          return; // If user cancels, do nothing
+        }
+        
+        // Show loading state on submit button
+        const submitButton = applicationForm.querySelector('button[type="submit"]');
+        const originalButtonText = submitButton.innerHTML;
+        submitButton.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Submitting...';
+        submitButton.disabled = true;
+        
+        // Hide any previous messages
+        const successMessage = applicationForm.querySelector('.bg-green-100');
+        const errorMessage = applicationForm.querySelector('.bg-red-100');
+        const validationErrors = applicationForm.querySelector('ul.list-disc');
+        
+        if (successMessage) successMessage.classList.add('hidden');
+        if (errorMessage) errorMessage.classList.add('hidden');
+        if (validationErrors) validationErrors.closest('.bg-red-100').classList.add('hidden');
+        
+        // Prepare form data
+        const formData = new FormData(applicationForm);
+        
+        // Send AJAX request
+        fetch(applicationForm.getAttribute('action'), {
+          method: 'POST',
+          body: formData,
+          headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+            'X-Requested-With': 'XMLHttpRequest' // This header is needed for Laravel to recognize AJAX requests
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            // Show success message
+            if (successMessage) {
+              successMessage.querySelector('span').textContent = data.message || 'Application submitted successfully!';
+              successMessage.classList.remove('hidden');
+            } else {
+              // Create and show a success message if one doesn't exist
+              const successAlert = document.createElement('div');
+              successAlert.className = 'bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4';
+              successAlert.role = 'alert';
+              successAlert.innerHTML = `
+                <strong class="font-bold">Success! </strong>
+                <span class="block sm:inline">${data.message || 'Application submitted successfully!'}</span>
+              `;
+              applicationForm.insertBefore(successAlert, applicationForm.firstChild);
+              // Remove the alert after 3 seconds
+              setTimeout(() => {
+                if (successAlert.parentNode) {
+                  successAlert.parentNode.removeChild(successAlert);
+                }
+              }, 3000);
+            }
+            
+            // Reset form
+            applicationForm.reset();
+            
+            // Reset file input UI
+            const fileContainers = applicationForm.querySelectorAll('.border-dashed');
+            fileContainers.forEach(container => {
+              const icon = container.querySelector('i');
+              const textElements = container.querySelectorAll('p');
+              if (icon && textElements.length >= 2) {
+                icon.className = 'fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2';
+                textElements[0].innerHTML = 'Drag & drop your file here or <span class="text-blue-500">browse files</span>';
+                textElements[1].textContent = 'JPG, PNG, or PDF (Max 5MB)';
+              }
+            });
+            
+            // Close modal after successful submission with a delay to show success message
+            setTimeout(() => {
+              document.getElementById('applicationModal').classList.add('hidden');
+            }, 3000);
+          } else {
+            // Show error message
+            if (errorMessage) {
+              errorMessage.querySelector('span').textContent = data.message || 'There was an error submitting your application. Please try again.';
+              errorMessage.classList.remove('hidden');
+            } else {
+              // Create and show an error message if one doesn't exist
+              const errorAlert = document.createElement('div');
+              errorAlert.className = 'bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4';
+              errorAlert.role = 'alert';
+              errorAlert.innerHTML = `
+                <strong class="font-bold">Error! </strong>
+                <span class="block sm:inline">${data.message || 'There was an error submitting your application. Please try again.'}</span>
+              `;
+              applicationForm.insertBefore(errorAlert, applicationForm.firstChild);
+              // Remove the alert after 3 seconds
+              setTimeout(() => {
+                if (errorAlert.parentNode) {
+                  errorAlert.parentNode.removeChild(errorAlert);
+                }
+              }, 3000);
+            }
+            
+            // Show validation errors if present
+            if (data.errors) {
+              const errorList = validationErrors ? validationErrors : document.createElement('ul');
+              errorList.className = 'list-disc list-inside mt-2';
+              errorList.innerHTML = '';
+              
+              Object.keys(data.errors).forEach(field => {
+                data.errors[field].forEach(error => {
+                  const li = document.createElement('li');
+                  li.textContent = error;
+                  errorList.appendChild(li);
+                });
+              });
+              
+              if (!validationErrors) {
+                const errorContainer = document.createElement('div');
+                errorContainer.className = 'bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mt-4';
+                errorContainer.role = 'alert';
+                errorContainer.innerHTML = `
+                  <strong class="font-bold">Whoops! </strong>
+                  <span class="block sm:inline">Please correct the errors below.</span>
+                `;
+                errorContainer.appendChild(errorList);
+                applicationForm.insertBefore(errorContainer, applicationForm.firstChild);
+              } else {
+                validationErrors.innerHTML = errorList.innerHTML;
+                validationErrors.closest('.bg-red-100').classList.remove('hidden');
+              }
+            }
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          // Show error message
+          if (errorMessage) {
+            errorMessage.querySelector('span').textContent = 'There was an error submitting your application. Please try again.';
+            errorMessage.classList.remove('hidden');
+          } else {
+            // Create and show an error message if one doesn't exist
+            const errorAlert = document.createElement('div');
+            errorAlert.className = 'bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4';
+            errorAlert.role = 'alert';
+            errorAlert.innerHTML = `
+              <strong class="font-bold">Error! </strong>
+              <span class="block sm:inline">There was an error submitting your application. Please try again.</span>
+            `;
+            applicationForm.insertBefore(errorAlert, applicationForm.firstChild);
+            // Remove the alert after 3 seconds
+            setTimeout(() => {
+              if (errorAlert.parentNode) {
+                errorAlert.parentNode.removeChild(errorAlert);
+              }
+            }, 3000);
+          }
+        })
+        .finally(() => {
+          // Restore submit button after a delay to ensure user sees the success message
+          setTimeout(() => {
+            submitButton.innerHTML = originalButtonText;
+            submitButton.disabled = false;
+          }, 2000);
+        });
+      });
+    }
+    
+    // Handle visit form submission
+    const visitForm = document.getElementById('visitForm');
+    if (visitForm) {
+      // Add file input click handlers
+      const fileInputs = visitForm.querySelectorAll('input[type="file"]');
+      fileInputs.forEach(input => {
+        const container = input.closest('.border-dashed');
+        if (container) {
+          container.addEventListener('click', () => {
+            input.click();
+          });
+          
+          // Add drag and drop functionality
+          container.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            container.classList.add('border-green-500', 'bg-green-50');
+          });
+          
+          container.addEventListener('dragleave', () => {
+            container.classList.remove('border-green-500', 'bg-green-50');
+          });
+          
+          container.addEventListener('drop', (e) => {
+            e.preventDefault();
+            container.classList.remove('border-green-500', 'bg-green-50');
+            
+            if (e.dataTransfer.files.length) {
+              input.files = e.dataTransfer.files;
+              // Trigger change event to update UI
+              const event = new Event('change', { bubbles: true });
+              input.dispatchEvent(event);
+            }
+          });
+          
+          // Update UI when file is selected
+          input.addEventListener('change', function() {
+            if (this.files.length > 0) {
+              const fileName = this.files[0].name;
+              const fileSize = (this.files[0].size / 1024 / 1024).toFixed(2); // in MB
+              
+              // Update the container UI to show file info
+              const icon = container.querySelector('i');
+              const textElements = container.querySelectorAll('p');
+              
+              if (icon && textElements.length >= 2) {
+                icon.className = 'fas fa-file-alt text-3xl text-green-500 mb-2';
+                textElements[0].innerHTML = `<span class="font-medium">Selected:</span> ${fileName}`;
+                textElements[1].textContent = `Size: ${fileSize} MB`;
+              }
+            }
+          });
+        }
+      });
+      
+      // Handle form submission with AJAX
+      visitForm.addEventListener('submit', function(e) {
+        e.preventDefault(); // Prevent default form submission
+        
+        // Show confirmation alert
+        if (!confirm('Are you sure you want to submit this visit request?')) {
+          return; // If user cancels, do nothing
+        }
+        
+        // Show loading state on submit button
+        const submitButton = visitForm.querySelector('button[type="submit"]');
+        const originalButtonText = submitButton.innerHTML;
+        submitButton.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Submitting...';
+        submitButton.disabled = true;
+        
+        // Hide any previous messages
+        const successMessage = visitForm.querySelector('.bg-green-100');
+        const errorMessage = visitForm.querySelector('.bg-red-100');
+        const validationErrors = visitForm.querySelector('ul.list-disc');
+        
+        if (successMessage) successMessage.classList.add('hidden');
+        if (errorMessage) errorMessage.classList.add('hidden');
+        if (validationErrors) validationErrors.closest('.bg-red-100').classList.add('hidden');
+        
+        // Prepare form data
+        const formData = new FormData(visitForm);
+        
+        // Send AJAX request
+        fetch(visitForm.getAttribute('action'), {
+          method: 'POST',
+          body: formData,
+          headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+            'X-Requested-With': 'XMLHttpRequest' // This header is needed for Laravel to recognize AJAX requests
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            // Show success message
+            if (successMessage) {
+              successMessage.querySelector('span').textContent = data.message;
+              successMessage.classList.remove('hidden');
+            } else {
+              // Create and show a success message if one doesn't exist
+              const successAlert = document.createElement('div');
+              successAlert.className = 'bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4';
+              successAlert.role = 'alert';
+              successAlert.innerHTML = `
+                <strong class="font-bold">Success! </strong>
+                <span class="block sm:inline">${data.message || 'Visit request submitted successfully!'}</span>
+              `;
+              visitForm.insertBefore(successAlert, visitForm.firstChild);
+              // Remove the alert after 3 seconds
+              setTimeout(() => {
+                if (successAlert.parentNode) {
+                  successAlert.parentNode.removeChild(successAlert);
+                }
+              }, 3000);
+            }
+            
+            // Reset form
+            visitForm.reset();
+            
+            // Reset file input UI
+            const fileContainers = visitForm.querySelectorAll('.border-dashed');
+            fileContainers.forEach(container => {
+              const icon = container.querySelector('i');
+              const textElements = container.querySelectorAll('p');
+              if (icon && textElements.length >= 2) {
+                icon.className = 'fas fa-id-card text-3xl text-gray-400 mb-2';
+                textElements[0].innerHTML = 'Drag & drop your ID here or <span class="text-green-500">browse files</span>';
+                textElements[1].textContent = 'JPG, PNG, or PDF (Max 5MB)';
+              }
+            });
+            
+            // Hide "Others" purpose field if visible
+            const otherPurposeContainer = document.getElementById('other_purpose_container');
+            if (otherPurposeContainer) {
+              otherPurposeContainer.classList.add('hidden');
+            }
+            
+            // Close modal after successful submission
+            setTimeout(() => {
+              document.getElementById('visitModal').classList.add('hidden');
+            }, 3000);
+          } else {
+            // Show error message
+            if (errorMessage) {
+              errorMessage.querySelector('span').textContent = data.message;
+              errorMessage.classList.remove('hidden');
+            } else {
+              // Create and show an error message if one doesn't exist
+              const errorAlert = document.createElement('div');
+              errorAlert.className = 'bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4';
+              errorAlert.role = 'alert';
+              errorAlert.innerHTML = `
+                <strong class="font-bold">Error! </strong>
+                <span class="block sm:inline">${data.message || 'There was an error submitting your visit request. Please try again.'}</span>
+              `;
+              visitForm.insertBefore(errorAlert, visitForm.firstChild);
+              // Remove the alert after 3 seconds
+              setTimeout(() => {
+                if (errorAlert.parentNode) {
+                  errorAlert.parentNode.removeChild(errorAlert);
+                }
+              }, 3000);
+            }
+            
+            // Show validation errors if present
+            if (data.errors) {
+              const errorList = validationErrors ? validationErrors : document.createElement('ul');
+              errorList.className = 'list-disc list-inside mt-2';
+              errorList.innerHTML = '';
+              
+              Object.keys(data.errors).forEach(field => {
+                data.errors[field].forEach(error => {
+                  const li = document.createElement('li');
+                  li.textContent = error;
+                  errorList.appendChild(li);
+                });
+              });
+              
+              if (!validationErrors) {
+                const errorContainer = document.createElement('div');
+                errorContainer.className = 'bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mt-4';
+                errorContainer.role = 'alert';
+                errorContainer.innerHTML = `
+                  <strong class="font-bold">Whoops! </strong>
+                  <span class="block sm:inline">Please correct the errors below.</span>
+                `;
+                errorContainer.appendChild(errorList);
+                visitForm.insertBefore(errorContainer, visitForm.firstChild);
+              } else {
+                validationErrors.innerHTML = errorList.innerHTML;
+                validationErrors.closest('.bg-red-100').classList.remove('hidden');
+              }
+            }
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          // Show error message
+          if (errorMessage) {
+            errorMessage.querySelector('span').textContent = 'There was an error submitting your visit request. Please try again.';
+            errorMessage.classList.remove('hidden');
+          } else {
+            // Create and show an error message if one doesn't exist
+            const errorAlert = document.createElement('div');
+            errorAlert.className = 'bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4';
+            errorAlert.role = 'alert';
+            errorAlert.innerHTML = `
+              <strong class="font-bold">Error! </strong>
+              <span class="block sm:inline">There was an error submitting your visit request. Please try again.</span>
+            `;
+            visitForm.insertBefore(errorAlert, visitForm.firstChild);
+            // Remove the alert after 3 seconds
+            setTimeout(() => {
+              if (errorAlert.parentNode) {
+                errorAlert.parentNode.removeChild(errorAlert);
+              }
+            }, 3000);
+          }
+        })
+        .finally(() => {
+          // Restore submit button
+          setTimeout(() => {
+            submitButton.innerHTML = originalButtonText;
+            submitButton.disabled = false;
+          }, 1000);
+        });
+      });
+    }
+    
+    // Handle purpose of visit selection
+    const purposeOthersRadio = document.getElementById('purpose_others');
+    const otherPurposeContainer = document.getElementById('other_purpose_container');
+    
+    if (purposeOthersRadio && otherPurposeContainer) {
+      purposeOthersRadio.addEventListener('change', function() {
+        if (this.checked) {
+          otherPurposeContainer.classList.remove('hidden');
+        }
+      });
+      
+      // Hide the "Others" text field if another option is selected
+      const otherPurposeRadios = document.querySelectorAll('input[name="purpose_of_visit"]:not(#purpose_others)');
+      otherPurposeRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+          if (this.checked) {
+            otherPurposeContainer.classList.add('hidden');
+          }
+        });
+      });
+    }
+    
+    // Image gallery elements
+    const gallery = document.getElementById('bookingImageGallery');
+    const mainImage = document.getElementById('mainImage');
+    const mainImageContainer = document.getElementById('mainImageContainer');
+    const noImagesPlaceholder = document.getElementById('noImagesPlaceholder');
+    const prevImageBtn = document.getElementById('prevImageBtn');
+    const nextImageBtn = document.getElementById('nextImageBtn');
+    const imageCounter = document.getElementById('imageCounter');
+    const currentImageIndex = document.getElementById('currentImageIndex');
+    const totalImages = document.getElementById('totalImages');
+    const thumbnailStrip = document.getElementById('thumbnailStrip');
+    const assetPath = gallery.getAttribute('data-asset-path');
       
       // Get property images from PHP
       const propertyImages = <?php echo json_encode($property->images ?? []); ?>;
@@ -644,19 +1344,45 @@
         let imageUrl;
         
         if (typeof imagePath === 'string') {
+          // If it's already a full URL, use as is
           if (imagePath.startsWith('http')) {
-            // Already a full URL
             imageUrl = imagePath;
-          } else if (imagePath.startsWith('uploads/')) {
-            // Has uploads prefix, use as is with asset path
+          }
+          // If it has 'storage/landlord_properties/' prefix, construct URL correctly
+          else if (imagePath.startsWith('storage/landlord_properties/')) {
             imageUrl = assetPath + imagePath;
-          } else {
-            // No uploads prefix, add it
-            imageUrl = assetPath + 'uploads/' + imagePath;
+          }
+          // If it has 'uploads/' prefix, construct URL correctly (for backward compatibility)
+          else if (imagePath.startsWith('uploads/')) {
+            imageUrl = assetPath + imagePath;
+          }
+          // If it doesn't have either prefix, assume it's in the new location
+          else {
+            imageUrl = assetPath + 'storage/landlord_properties/' + imagePath;
           }
         } else {
-          // Handle object format or fallback
-          imageUrl = imagePath.url || imagePath.path || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjAwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg==';
+          // Handle object format with same logic
+          if (imagePath && typeof imagePath === 'object') {
+            // If it has 'storage/landlord_properties/' prefix, construct URL correctly
+            if (imagePath.path && imagePath.path.startsWith('storage/landlord_properties/')) {
+              imageUrl = assetPath + imagePath.path;
+            }
+            // If it has 'uploads/' prefix, construct URL correctly (for backward compatibility)
+            else if (imagePath.path && imagePath.path.startsWith('uploads/')) {
+              imageUrl = assetPath + imagePath.path;
+            }
+            // If it doesn't have either prefix, assume it's in the new location
+            else if (imagePath.path) {
+              imageUrl = assetPath + 'storage/landlord_properties/' + imagePath.path;
+            }
+            // Fallback to url property if path doesn't exist
+            else {
+              imageUrl = imagePath.url || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjAwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg==';
+            }
+          } else {
+            // Complete fallback
+            imageUrl = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjAwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg==';
+          }
         }
           
         mainImage.src = imageUrl;
@@ -675,19 +1401,45 @@
           let imageUrl;
           
           if (typeof image === 'string') {
+            // If it's already a full URL, use as is
             if (image.startsWith('http')) {
-              // Already a full URL
               imageUrl = image;
-            } else if (image.startsWith('uploads/')) {
-              // Has uploads prefix, use as is with asset path
+            }
+            // If it has 'storage/landlord_properties/' prefix, construct URL correctly
+            else if (image.startsWith('storage/landlord_properties/')) {
               imageUrl = assetPath + image;
-            } else {
-              // No uploads prefix, add it
-              imageUrl = assetPath + 'uploads/' + image;
+            }
+            // If it has 'uploads/' prefix, construct URL correctly (for backward compatibility)
+            else if (image.startsWith('uploads/')) {
+              imageUrl = assetPath + image;
+            }
+            // If it doesn't have either prefix, assume it's in the new location
+            else {
+              imageUrl = assetPath + 'storage/landlord_properties/' + image;
             }
           } else {
-            // Handle object format or fallback
-            imageUrl = image.url || image.path || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjAwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg==';
+            // Handle object format with same logic
+            if (image && typeof image === 'object') {
+              // If it has 'storage/landlord_properties/' prefix, construct URL correctly
+              if (image.path && image.path.startsWith('storage/landlord_properties/')) {
+                imageUrl = assetPath + image.path;
+              }
+              // If it has 'uploads/' prefix, construct URL correctly (for backward compatibility)
+              else if (image.path && image.path.startsWith('uploads/')) {
+                imageUrl = assetPath + image.path;
+              }
+              // If it doesn't have either prefix, assume it's in the new location
+              else if (image.path) {
+                imageUrl = assetPath + 'storage/landlord_properties/' + image.path;
+              }
+              // Fallback to url property if path doesn't exist
+              else {
+                imageUrl = image.url || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjAwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg==';
+              }
+            } else {
+              // Complete fallback
+              imageUrl = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iIzQ0NCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjAwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5Q0EzQUYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg==';
+            }
           }
             
           const thumbnail = document.createElement('div');
@@ -806,8 +1558,16 @@
         inquiryForm.addEventListener('submit', function(e) {
           e.preventDefault();
           
+          // Debug: Log form data
+          console.log('Inquiry form submitted');
+          
           // Get form data
           const formData = new FormData(inquiryForm);
+          
+          // Debug: Log form data entries
+          for (let [key, value] of formData.entries()) {
+            console.log(key, value);
+          }
           
           // Disable submit button and show loading state
           submitButton.disabled = true;
@@ -825,8 +1585,12 @@
               'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
             }
           })
-          .then(response => response.json())
+          .then(response => {
+            console.log('Response status:', response.status);
+            return response.json();
+          })
           .then(data => {
+            console.log('Response data:', data);
             if (data.success) {
               // Show success message
               successMessage.classList.remove('hidden');
@@ -852,439 +1616,17 @@
         });
       }
       
-      // Booking modal elements
-      const bookNowBtn = document.getElementById('bookNowBtn');
-      const bookingModal = document.getElementById('bookingModal');
-      const closeModal = document.getElementById('closeModal');
-      const cancelBooking = document.getElementById('cancelBooking');
-      const confirmBooking = document.getElementById('confirmBooking');
-      
-      // Show booking modal
-      if (bookNowBtn) {
-        bookNowBtn.addEventListener('click', function() {
-          // Check if user is logged in
-          const isLoggedIn = "{{ (!empty($user) && isset($user['id']) && !empty($user['id'])) ? 'true' : 'false' }}" === 'true';
-          
-          if (!isLoggedIn) {
-            // Redirect to login page if not authenticated
-            window.location.href = '{{ route("login") }}';
-            return;
-          }
-          
-          bookingModal.classList.remove('hidden');
-        });
-      }
-      
-      // Close modal functions
-      function closeBookingModal() {
-        bookingModal.classList.add('hidden');
-      }
-      
-      if (closeModal) {
-        closeModal.addEventListener('click', closeBookingModal);
-      }
-      
-      if (cancelBooking) {
-        cancelBooking.addEventListener('click', closeBookingModal);
-      }
-      
-      // Confirm booking
-      if (confirmBooking) {
-        confirmBooking.addEventListener('click', function() {
-          // Here you would typically send a request to your backend
-          // For now, we'll just show an alert and close the modal
-          alert('Booking confirmed! The property owner will contact you shortly.');
-          closeBookingModal();
-        });
-      }
-      
-      // Close modals when clicking outside
-      bookingModal.addEventListener('click', function(e) {
-        if (e.target === bookingModal) {
-          closeBookingModal();
-        }
-      });
-      
-      // Booking form elements
-      const bookingForm = document.getElementById('bookingForm');
-      const duration = document.getElementById('duration');
-      const durationDisplay = document.getElementById('duration_display');
-      const totalAmount = document.getElementById('total_amount');
-      const depositAmount = document.getElementById('deposit_amount');
-      
-      // Payment form elements
-      const paymentForm = document.getElementById('paymentForm');
-      const paymentModal = document.getElementById('paymentModal');
-      const closePaymentModal = document.getElementById('closePaymentModal');
-      const backToBooking = document.getElementById('backToBooking');
-      const paymentPropertyName = document.getElementById('payment_property_name');
-      const paymentPropertyLocation = document.getElementById('payment_property_location');
-      const paymentTotalAmount = document.getElementById('payment_total_amount');
-      const paymentDepositAmount = document.getElementById('payment_deposit_amount');
-      const paymentAmount = document.getElementById('payment_amount');
-      
       // Success modal elements
       const successModal = document.getElementById('successModal');
-      const successBookingReference = document.getElementById('success_booking_reference');
-      
-      // Handle payment method selection
-      const paymentMethods = document.querySelectorAll('input[name="payment_method"]');
-      const gcashPaymentDetails = document.getElementById('gcashPaymentDetails');
-      
-      // Since only GCash is available, we'll always show its details
-      if (gcashPaymentDetails) {
-        gcashPaymentDetails.classList.remove('hidden');
-      }
-      
-      // Update booking summary when duration changes
-      if (duration) {
-        duration.addEventListener('change', function() {
-          const durationValue = parseInt(this.value);
-          const price = parseFloat("{{ $property->price }}");
-          let total, deposit;
-          
-          // Calculate based on rental type
-          if ("{{ $property->rental_type }}" === "Daily rentals") {
-            // For daily rentals, calculate based on nightly rate
-            const nightlyRate = price / 30;
-            total = nightlyRate * durationValue; // nightly rate * number of nights
-          } else {
-            // For monthly rentals, standard calculation
-            total = price * durationValue;
-          }
-          
-          deposit = total * 0.2;
-          
-          // Update display based on rental type
-          if ("{{ $property->rental_type }}" === "Daily rentals") {
-            durationDisplay.textContent = durationValue + ' Night' + (durationValue > 1 ? 's' : '');
-          } else {
-            durationDisplay.textContent = durationValue + ' Month' + (durationValue > 1 ? 's' : '');
-          }
-          
-          totalAmount.textContent = '₱' + total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-          depositAmount.textContent = '₱' + deposit.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-        });
-        
-        // Trigger the change event initially to set correct values
-        duration.dispatchEvent(new Event('change'));
-      }
-      
-      // Handle booking form submission
-      if (bookingForm) {
-        bookingForm.addEventListener('submit', function(e) {
-          e.preventDefault();
-          
-          // Check if user is logged in
-          const isLoggedIn = "{{ (!empty($user) && isset($user['id']) && !empty($user['id'])) ? 'true' : 'false' }}" === 'true';
-          
-          if (!isLoggedIn) {
-            // Redirect to login page if not authenticated
-            window.location.href = '{{ route("login") }}';
-            return;
-          }
-          
-          // Get form data
-          const formData = new FormData(bookingForm);
-          
-          // Disable submit button and show loading state
-          const submitButton = document.getElementById('confirmBooking');
-          const originalText = submitButton.textContent;
-          submitButton.disabled = true;
-          submitButton.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Processing...';
-          
-          // Send AJAX request
-          fetch('{{ route("client.booking.process") }}', {
-            method: 'POST',
-            body: formData,
-            headers: {
-              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            }
-          })
-          .then(response => {
-            // Check if response is ok
-            if (!response.ok) {
-              throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            return response.json();
-          })
-          .then(data => {
-            if (data.success) {
-              try {
-                // Debug: log the entire response data
-                console.log('Booking response data:', data);
-                
-                // Populate payment modal with booking details
-                const bookingIdInput = document.getElementById('booking_id');
-                // Try multiple ways to access the booking ID
-                let bookingId = null;
-                
-                // Check if booking_data exists and has booking_id
-                if (data.booking_data && data.booking_data.booking_id) {
-                  bookingId = data.booking_data.booking_id;
-                } 
-                // Check if booking_data is the booking object itself
-                else if (data.booking_data && data.booking_data.id) {
-                  bookingId = data.booking_data.id;
-                }
-                // Check if booking_id is directly in the response
-                else if (data.booking_id) {
-                  bookingId = data.booking_id;
-                }
-                
-                if (bookingIdInput && bookingId) {
-                  bookingIdInput.value = bookingId;
-                  console.log('Booking ID set in payment modal:', bookingId);
-                } else {
-                  console.error('Failed to set booking ID in payment modal', {
-                    bookingIdInput: bookingIdInput,
-                    bookingData: data.booking_data,
-                    bookingId: bookingId,
-                    fullResponse: data
-                  });
-                  // Show an error and prevent proceeding to payment
-                  alert('Error: Could not retrieve booking information. Please try booking again.');
-                  return;
-                }
-                
-                const propertyNameElement = document.getElementById('payment_property_name');
-                if (propertyNameElement && data.property_name) {
-                  propertyNameElement.textContent = data.property_name;
-                }
-                
-                const propertyLocationElement = document.getElementById('payment_property_location');
-                if (propertyLocationElement && data.property_location) {
-                  propertyLocationElement.textContent = data.property_location;
-                }
-                
-                const totalAmountElement = document.getElementById('payment_total_amount');
-                if (totalAmountElement && data.total_amount) {
-                  totalAmountElement.textContent = '₱' + parseFloat(data.total_amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-                }
-                
-                const depositAmountElement = document.getElementById('payment_deposit_amount');
-                if (depositAmountElement && data.deposit_amount) {
-                  depositAmountElement.textContent = '₱' + parseFloat(data.deposit_amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-                }
-                
-                // Set payment amount to deposit by default
-                const paymentAmountInput = document.getElementById('payment_amount');
-                if (paymentAmountInput && data.deposit_amount) {
-                  paymentAmountInput.value = data.deposit_amount;
-                }
-                
-                // Update GCash details in payment modal
-                if (data.gcash_details) {
-                  const accountNameElement = document.getElementById('gcash_account_name');
-                  if (accountNameElement) {
-                    accountNameElement.textContent = data.gcash_details.account_name || 'N/A';
-                  }
-                  
-                  const accountNumberElement = document.getElementById('gcash_account_number');
-                  if (accountNumberElement) {
-                    accountNumberElement.textContent = data.gcash_details.account_number || 'N/A';
-                  }
-                  
-                  // Handle QR code display
-                  const qrCodeContainer = document.getElementById('qrCodeContainer');
-                  const noQrCodeMessage = document.getElementById('noQrCodeMessage');
-                  const qrCodeImage = document.getElementById('gcash_qr_code');
-                  
-                  if (data.gcash_details.qr_code && qrCodeImage) {
-                    qrCodeImage.src = data.gcash_details.qr_code;
-                    if (qrCodeContainer) qrCodeContainer.style.display = 'flex';
-                    if (noQrCodeMessage) noQrCodeMessage.style.display = 'none';
-                  } else {
-                    if (qrCodeContainer) qrCodeContainer.style.display = 'none';
-                    if (noQrCodeMessage) noQrCodeMessage.style.display = 'flex';
-                  }
-                }
-                
-                // Hide booking modal and show payment modal
-                if (bookingModal) bookingModal.classList.add('hidden');
-                if (paymentModal) paymentModal.classList.remove('hidden');
-              } catch (e) {
-                console.error('Error populating payment modal:', e);
-                alert('Booking created successfully! Please proceed to payment.');
-                // Try to redirect to payment or bookings page
-                if (data.redirect_url) {
-                  window.location.href = data.redirect_url;
-                }
-              }
-            } else {
-              alert(data.message || 'An error occurred. Please try again.');
-            }
-          })
-          .catch(error => {
-            console.error('Error:', error);
-            alert('An error occurred. Please try again.');
-          })
-          .finally(() => {
-            // Re-enable submit button
-            submitButton.disabled = false;
-            submitButton.innerHTML = originalText;
-          });
-        });
-      }
-      
-      // Handle payment form submission
-      if (paymentForm) {
-        paymentForm.addEventListener('submit', function(e) {
-          e.preventDefault();
-          
-          // Check if user is logged in
-          const isLoggedIn = "{{ (!empty($user) && isset($user['id']) && !empty($user['id'])) ? 'true' : 'false' }}" === 'true';
-          
-          if (!isLoggedIn) {
-            // Redirect to login page if not authenticated
-            window.location.href = '{{ route("login") }}';
-            return;
-          }
-          
-          // Get form data
-          const formData = new FormData(paymentForm);
-          
-          // Log form data for debugging
-          console.log('Form data being sent:');
-          for (let [key, value] of formData.entries()) {
-            console.log(key, value);
-          }
-          
-          // Add the reference number (required for GCash)
-          const paymentReference = document.getElementById('paymentReference').value;
-          if (!paymentReference.trim()) {
-            alert('Please enter the GCash reference number.');
-            return;
-          }
-          // Note: We don't need to append payment_reference here since it's already in the form
-          // The input field with name="payment_reference" is already included in formData
-          
-          // Ensure booking_id is included
-          const bookingIdInput = document.getElementById('booking_id');
-          console.log('Booking ID input element:', bookingIdInput);
-          console.log('Booking ID input value:', bookingIdInput ? bookingIdInput.value : 'N/A');
-          
-          if (bookingIdInput && bookingIdInput.value) {
-            // Already included in formData, but let's make sure it's properly set
-            formData.set('booking_id', bookingIdInput.value);
-            console.log('Booking ID set to:', bookingIdInput.value);
-          } else {
-            console.error('Booking ID is missing or empty');
-            alert('Booking ID is missing. Please try again.');
-            return;
-          }
-          
-          // Disable submit button and show loading state
-          const submitButton = document.getElementById('confirmPayment');
-          const originalText = submitButton.textContent;
-          submitButton.disabled = true;
-          submitButton.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Processing Payment...';
-          
-          // Send AJAX request
-          fetch('{{ route("client.booking.payment") }}', {
-            method: 'POST',
-            body: formData,
-            headers: {
-              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            }
-          })
-          .then(response => {
-            // Check if response is ok
-            if (!response.ok) {
-              // If it's a validation error (422), try to get the error details
-              if (response.status === 422) {
-                return response.json().then(errorData => {
-                  throw new Error(`Validation Error: ${errorData.message || 'Invalid data provided'}`);
-                });
-              }
-              throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            return response.json();
-          })
-          .then(data => {
-            if (data.success) {
-              try {
-                // Show success modal
-                const successRefElement = document.getElementById('success_booking_reference');
-                if (successRefElement) {
-                  successRefElement.textContent = 'Booking Reference: ' + (data.booking_reference || 'N/A');
-                }
-                
-                // Hide payment modal and show success modal
-                if (paymentModal) {
-                  paymentModal.classList.add('hidden');
-                }
-                
-                if (successModal) {
-                  successModal.classList.remove('hidden');
-                } else {
-                  console.error('Success modal not found');
-                  // Fallback: redirect to bookings page
-                  window.location.href = data.redirect_url || '{{ route("client.bookings") }}';
-                }
-                
-                // Show GCash payment instructions
-                const paymentInstructions = document.getElementById('paymentInstructions');
-                if (paymentInstructions) {
-                  paymentInstructions.classList.remove('hidden');
-                }
-              } catch (e) {
-                console.error('Error showing success modal:', e);
-                alert('Payment successful! Redirecting to your bookings...');
-                window.location.href = data.redirect_url || '{{ route("client.bookings") }}';
-              }
-            } else {
-              alert(data.message || 'Payment failed. Please try again.');
-            }
-          })
-          .catch(error => {
-            console.error('Error:', error);
-            alert('An error occurred during payment processing: ' + error.message);
-          })
-          .finally(() => {
-            // Re-enable submit button
-            submitButton.disabled = false;
-            submitButton.textContent = originalText;
-          });
-
-        });
-      }
-      
-      // Close payment modal
-      if (closePaymentModal) {
-        closePaymentModal.addEventListener('click', function() {
-          paymentModal.classList.add('hidden');
-        });
-      }
-      
-      // Back to booking from payment
-      if (backToBooking) {
-        backToBooking.addEventListener('click', function() {
-          paymentModal.classList.add('hidden');
-          bookingModal.classList.remove('hidden');
-        });
-      }
-      
-      // Close modals when clicking outside
-      bookingModal.addEventListener('click', function(e) {
-        if (e.target === bookingModal) {
-          closeBookingModal();
-        }
-      });
-      
-      paymentModal.addEventListener('click', function(e) {
-        if (e.target === paymentModal) {
-          paymentModal.classList.add('hidden');
-        }
-      });
+      const successInquiryReference = document.getElementById('success_inquiry_reference');
       
       // Success modal close button
       const closeSuccessModal = document.getElementById('closeSuccessModal');
       if (closeSuccessModal) {
         closeSuccessModal.addEventListener('click', function() {
           successModal.classList.add('hidden');
-          // Redirect to booking history
-          window.location.href = '{{ route("client.bookings") }}';
+          // Redirect to inquiry history
+          window.location.href = '{{ route("client.inquiry") }}';
         });
       }
       
@@ -1293,24 +1635,24 @@
         successModal.addEventListener('click', function(e) {
           if (e.target === successModal) {
             successModal.classList.add('hidden');
-            // Redirect to booking history
-            window.location.href = '{{ route("client.bookings") }}';
+            // Redirect to inquiry history
+            window.location.href = '{{ route("client.inquiry") }}';
           }
         });
       }
       
-      // Show payment success message
-      function showPaymentSuccess(message) {
-        const successMessage = document.getElementById('paymentSuccessMessage');
+      // Show inquiry success message
+      function showInquirySuccess(message) {
+        const successMessage = document.getElementById('inquirySuccessMessage');
         if (successMessage) {
           successMessage.textContent = message;
           successMessage.classList.remove('hidden');
         }
       }
       
-      // Show payment error message
-      function showPaymentError(message) {
-        const errorMessage = document.getElementById('paymentErrorMessage');
+      // Show inquiry error message
+      function showInquiryError(message) {
+        const errorMessage = document.getElementById('inquiryErrorMessage');
         if (errorMessage) {
           errorMessage.textContent = message;
           errorMessage.classList.remove('hidden');
@@ -1320,4 +1662,4 @@
   </script>
 
 </body>
-</html>
+</html> 

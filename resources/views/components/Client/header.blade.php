@@ -49,10 +49,10 @@
                   <a href="/admin/dashboard" class="hover:text-green-600 font-semibold">Admin Panel</a>
               @endif
 
-              <!-- Account link for clients -->
+              <!-- Profile link for clients -->
               @if(isset($user['role']) && strtolower($user['role']) === 'client')
                   <a href="{{ route('client.account') }}" class="hover:text-green-600 font-semibold relative">
-                      Account
+                      Profile
                       @if(isset($pendingRentalRequestsCount) && $pendingRentalRequestsCount > 0)
                           <span class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
                               {{ $pendingRentalRequestsCount }}

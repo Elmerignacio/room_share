@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('addproperties', function (Blueprint $table) {
             $table->id('property_id');
-            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('user_id'); // Add user_id column
             $table->string('owner_name');    
             $table->string('apartment');   
             $table->string('rental_type');    
@@ -27,15 +27,14 @@ return new class extends Migration
             $table->integer('bathrooms');       
             $table->integer('area');           
             $table->json('images')->nullable();  
-            $table->text('gcash_qr_code')->nullable();
-            $table->string('gcash_account_name')->nullable();
-            $table->string('gcash_account_number')->nullable();
             $table->text('description')->nullable();
             $table->string('status');   
             $table->timestamps();
 
-            // Foreign key constraint will be added in a separate migration after users table is created
+            // Define foreign key constraint
+            $table->foreign('user_id')->references('user_id')->on('users')->onDelete('cascade');
         });
+         
     }
     /**
      * Reverse the migrations.

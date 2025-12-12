@@ -96,7 +96,8 @@ class Booking extends Model
      */
     public function getEndDateAttribute()
     {
-        return $this->move_in_date->copy()->addMonths($this->duration_months);
+        // Fix: Include the move-in date as the first month by adding (duration_months - 1) months
+        return $this->move_in_date->copy()->addMonths($this->duration_months - 1);
     }
     
     /**

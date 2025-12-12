@@ -31,8 +31,8 @@
         <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-orange-500/30 hover:scale-[1.02]">
             <div class="flex justify-between items-start">
                 <div>
-                    <h3 class="text-gray-400 text-sm">Total Bookings</h3>
-                    <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-orange-400 to-red-500">{{ $totalBookings }}</p>
+                    <h3 class="text-gray-400 text-sm">Total Applications</h3>
+                    <p class="text-3xl font-bold mt-1 bg-clip-text text-transparent bg-gradient-to-r from-orange-400 to-red-500">{{ $totalApplications }}</p>
                 </div>
                 <div class="p-3 rounded-lg bg-orange-500/10">
                     <svg class="w-6 h-6 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -109,14 +109,14 @@
         </div>
     </div>
 
-    <!-- Recent Bookings -->
+    <!-- Recent Applications -->
     <div class="bg-gray-800/50 backdrop-blur-lg border border-gray-700 rounded-xl p-5 shadow-xl mt-8">
-        <h3 class="text-lg font-semibold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Recent Bookings</h3>
+        <h3 class="text-lg font-semibold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Recent Applications</h3>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-700">
                 <thead class="bg-gray-800/50">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Booking ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Application ID</th>
                         <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Property</th>
                         <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Client</th>
                         <th class="px-6 py-3 text-left text-xs font-bold text-cyan-400 uppercase tracking-wider">Status</th>
@@ -125,31 +125,28 @@
                     </tr>
                 </thead>
                 <tbody class="bg-transparent divide-y divide-gray-700">
-                    @foreach($bookings->take(10) as $booking)
+                    @foreach($applications->take(10) as $application)
                     <tr class="hover:bg-cyan-900/20 transition-all duration-300">
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $booking->booking_id }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-200">{{ $booking->property_name }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $booking->client_name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $application->application_id }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-200">{{ $application->property_name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $application->client_name }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                @if($booking->status == 'reserved' && $booking->payment_status == 'pending_verification') bg-orange-900/50 text-orange-300
-                                @elseif($booking->status == 'reserved' && $booking->payment_status == 'paid') bg-blue-900/50 text-blue-300
-                                @elseif($booking->status == 'active') bg-green-900/50 text-green-300
-                                @elseif($booking->status == 'completed') bg-purple-900/50 text-purple-300
-                                @elseif($booking->status == 'cancelled') bg-red-900/50 text-red-300
-                                @elseif($booking->status == 'rejected') bg-red-900/50 text-red-300
+                                @if($application->status == 'Pending for Admin Review') bg-orange-900/50 text-orange-300
+                                @elseif($application->status == 'approved') bg-blue-900/50 text-blue-300
+                                @elseif($application->status == 'Active Tenant') bg-green-900/50 text-green-300
+                                @elseif($application->status == 'completed') bg-purple-900/50 text-purple-300
+                                @elseif($application->status == 'rejected') bg-red-900/50 text-red-300
                                 @else bg-gray-700 text-gray-300 @endif">
-                                @if($booking->status == 'reserved' && $booking->payment_status == 'pending_verification')
-                                    Pending Verification
-                                @elseif($booking->status == 'reserved' && $booking->payment_status == 'paid')
-                                    Reserved
-                                @else
-                                    {{ ucfirst($booking->status) }}
-                                @endif
+                                {{ ucfirst(str_replace('_', ' ', $application->status)) }}
                             </span>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">₱{{ number_format($booking->total_amount, 2) }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ \Carbon\Carbon::parse($booking->created_at)->format('M d, Y') }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                            @php
+                                // Get actual payment amount from payments table
+                                $amount = isset($application->payment_amount) ? $application->payment_amount : 0;                            @endphp
+                            ₱{{ number_format($amount, 2) }}
+                        </td>                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ \Carbon\Carbon::parse($application->created_at)->format('M d, Y') }}</td>
                     </tr>
                     @endforeach
                 </tbody>
@@ -169,215 +166,213 @@
 <!-- Chart.js for data visualization -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    // Get data from hidden element
-    const chartDataElement = document.getElementById('chart-data');
-    
-    // Parse the JSON data
-    const monthlyRevenue = JSON.parse(chartDataElement.dataset.monthlyRevenue);
-    const occupancyData = JSON.parse(chartDataElement.dataset.occupancyData);
-    const statusDistribution = JSON.parse(chartDataElement.dataset.statusDistribution);
-    const topProperties = JSON.parse(chartDataElement.dataset.topProperties);
-    
-    // Extract arrays for charts
-    const monthlyLabels = monthlyRevenue.map(item => item.month);
-    const monthlyData = monthlyRevenue.map(item => item.revenue);
-    
-    const occupancyLabels = occupancyData.map(item => item.property_name);
-    const occupancyDataValues = occupancyData.map(item => item.occupancy_rate);
-    
-    // Updated status data - removed pending, only showing pending verification and other statuses
-    const statusData = [
-        statusDistribution.pending_verification,
-        statusDistribution.reserved,
-        statusDistribution.active,
-        statusDistribution.completed,
-        statusDistribution.cancelled,
-        statusDistribution.rejected
-    ];
-    
-    const topPropertyLabels = topProperties.map(item => item.property_name);
-    const topPropertyData = topProperties.map(item => item.revenue);
+    document.addEventListener('DOMContentLoaded', function() {
+        // Get data from hidden element
+        const chartDataElement = document.getElementById('chart-data');
+        
+        // Parse the JSON data
+        const monthlyRevenue = JSON.parse(chartDataElement.dataset.monthlyRevenue);
+        const occupancyData = JSON.parse(chartDataElement.dataset.occupancyData);
+        const statusDistribution = JSON.parse(chartDataElement.dataset.statusDistribution);
+        const topProperties = JSON.parse(chartDataElement.dataset.topProperties);
+        
+        // Extract arrays for charts
+        const monthlyLabels = monthlyRevenue.map(item => item.month);
+        const monthlyData = monthlyRevenue.map(item => item.revenue);
+        
+        const occupancyLabels = occupancyData.map(item => item.property_name);
+        const occupancyDataValues = occupancyData.map(item => item.occupancy_rate);
+        
+        // Status distribution data - corrected to match the PHP data structure
+        const statusLabels = Object.keys(statusDistribution);
+        const statusData = Object.values(statusDistribution);
+        
+        const topPropertyLabels = topProperties.map(item => item.property_name);
+        const topPropertyData = topProperties.map(item => item.revenue);
 
-    // Monthly Revenue Chart
-    const revenueCtx = document.getElementById('revenueChart').getContext('2d');
-    const revenueChart = new Chart(revenueCtx, {
-        type: 'bar',
-        data: {
-            labels: monthlyLabels,
-            datasets: [{
-                label: 'Revenue (₱)',
-                data: monthlyData,
-                backgroundColor: 'rgba(20, 184, 166, 0.7)',
-                borderColor: 'rgba(20, 184, 166, 1)',
-                borderWidth: 1
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        callback: function(value) {
-                            return '₱' + value.toLocaleString();
-                        },
-                        color: '#9CA3AF'
-                    },
-                    grid: {
-                        color: 'rgba(75, 85, 99, 0.5)'
-                    }
-                },
-                x: {
-                    ticks: {
-                        color: '#9CA3AF'
-                    },
-                    grid: {
-                        color: 'rgba(75, 85, 99, 0.5)'
-                    }
-                }
+        // Monthly Revenue Chart
+        const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+        const revenueChart = new Chart(revenueCtx, {
+            type: 'bar',
+            data: {
+                labels: monthlyLabels,
+                datasets: [{
+                    label: 'Revenue (₱)',
+                    data: monthlyData,
+                    backgroundColor: 'rgba(20, 184, 166, 0.7)',
+                    borderColor: 'rgba(20, 184, 166, 1)',
+                    borderWidth: 1
+                }]
             },
-            plugins: {
-                legend: {
-                    labels: {
-                        color: '#F9FAFB'
-                    }
-                }
-            }
-        }
-    });
-
-    // Property Occupancy Chart
-    const occupancyCtx = document.getElementById('occupancyChart').getContext('2d');
-    const occupancyChart = new Chart(occupancyCtx, {
-        type: 'doughnut',
-        data: {
-            labels: occupancyLabels,
-            datasets: [{
-                data: occupancyDataValues,
-                backgroundColor: [
-                    'rgba(20, 184, 166, 0.7)',
-                    'rgba(59, 130, 246, 0.7)',
-                    'rgba(139, 92, 246, 0.7)',
-                    'rgba(236, 72, 153, 0.7)',
-                    'rgba(245, 158, 11, 0.7)'
-                ],
-                borderColor: [
-                    'rgba(20, 184, 166, 1)',
-                    'rgba(59, 130, 246, 1)',
-                    'rgba(139, 92, 246, 1)',
-                    'rgba(236, 72, 153, 1)',
-                    'rgba(245, 158, 11, 1)'
-                ],
-                borderWidth: 1
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            return context.label + ': ' + context.parsed + '%';
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '₱' + value.toLocaleString();
+                            },
+                            color: '#9CA3AF'
+                        },
+                        grid: {
+                            color: 'rgba(75, 85, 99, 0.5)'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            color: '#9CA3AF'
+                        },
+                        grid: {
+                            color: 'rgba(75, 85, 99, 0.5)'
                         }
                     }
                 },
-                legend: {
-                    labels: {
-                        color: '#F9FAFB'
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#F9FAFB'
+                        }
                     }
                 }
             }
-        }
-    });
+        });
 
-    // Booking Status Distribution Chart
-    const statusCtx = document.getElementById('statusChart').getContext('2d');
-    const statusChart = new Chart(statusCtx, {
-        type: 'pie',
-        data: {
-            labels: ['Pending Verification', 'Reserved', 'Active', 'Completed', 'Cancelled', 'Rejected'],
-            datasets: [{
-                data: statusData,
-                backgroundColor: [
-                    'rgba(255, 159, 64, 0.7)',      // Pending Verification - Orange
-                    'rgba(54, 162, 235, 0.7)',      // Reserved - Blue
-                    'rgba(75, 192, 192, 0.7)',      // Active - Teal
-                    'rgba(153, 102, 255, 0.7)',     // Completed - Purple
-                    'rgba(255, 99, 132, 0.7)',      // Cancelled - Red
-                    'rgba(255, 99, 132, 0.7)'       // Rejected - Red
-                ],
-                borderColor: [
-                    'rgba(255, 159, 64, 1)',
-                    'rgba(54, 162, 235, 1)',
-                    'rgba(75, 192, 192, 1)',
-                    'rgba(153, 102, 255, 1)',
-                    'rgba(255, 99, 132, 1)',
-                    'rgba(255, 99, 132, 1)'
-                ],
-                borderWidth: 1
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    labels: {
-                        color: '#F9FAFB'
-                    }
-                }
-            }
-        }
-    });
-
-    // Top Performing Properties Chart
-    const topPropertiesCtx = document.getElementById('topPropertiesChart').getContext('2d');
-    const topPropertiesChart = new Chart(topPropertiesCtx, {
-        type: 'bar',
-        data: {
-            labels: topPropertyLabels,
-            datasets: [{
-                label: 'Revenue (₱)',
-                data: topPropertyData,
-                backgroundColor: 'rgba(236, 72, 153, 0.7)',
-                borderColor: 'rgba(236, 72, 153, 1)',
-                borderWidth: 1
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        callback: function(value) {
-                            return '₱' + value.toLocaleString();
-                        },
-                        color: '#9CA3AF'
+        // Property Occupancy Chart
+        const occupancyCtx = document.getElementById('occupancyChart').getContext('2d');
+        const occupancyChart = new Chart(occupancyCtx, {
+            type: 'doughnut',
+            data: {
+                labels: occupancyLabels,
+                datasets: [{
+                    data: occupancyDataValues,
+                    backgroundColor: [
+                        'rgba(20, 184, 166, 0.7)',
+                        'rgba(59, 130, 246, 0.7)',
+                        'rgba(139, 92, 246, 0.7)',
+                        'rgba(236, 72, 153, 0.7)',
+                        'rgba(245, 158, 11, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgba(20, 184, 166, 1)',
+                        'rgba(59, 130, 246, 1)',
+                        'rgba(139, 92, 246, 1)',
+                        'rgba(236, 72, 153, 1)',
+                        'rgba(245, 158, 11, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed + '%';
+                            }
+                        }
                     },
-                    grid: {
-                        color: 'rgba(75, 85, 99, 0.5)'
+                    legend: {
+                        labels: {
+                            color: '#F9FAFB'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Application Status Distribution Chart
+        const statusCtx = document.getElementById('statusChart').getContext('2d');
+        const statusChart = new Chart(statusCtx, {
+            type: 'pie',
+            data: {
+                labels: statusLabels.map(label => label.replace(/_/g, ' ')),
+                datasets: [{
+                    data: statusData,
+                    backgroundColor: [
+                        'rgba(255, 159, 64, 0.7)',      // Pending - Orange
+                        'rgba(54, 162, 235, 0.7)',      // Approved - Blue
+                        'rgba(75, 192, 192, 0.7)',      // Active - Teal
+                        'rgba(153, 102, 255, 0.7)',     // Completed - Purple
+                        'rgba(255, 99, 132, 0.7)',      // Rejected - Red
+                        'rgba(255, 205, 86, 0.7)',      // Other - Yellow
+                        'rgba(201, 203, 207, 0.7)'      // Other - Gray
+                    ],
+                    borderColor: [
+                        'rgba(255, 159, 64, 1)',
+                        'rgba(54, 162, 235, 1)',
+                        'rgba(75, 192, 192, 1)',
+                        'rgba(153, 102, 255, 1)',
+                        'rgba(255, 99, 132, 1)',
+                        'rgba(255, 205, 86, 1)',
+                        'rgba(201, 203, 207, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#F9FAFB'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Top Performing Properties Chart
+        const topPropertiesCtx = document.getElementById('topPropertiesChart').getContext('2d');
+        const topPropertiesChart = new Chart(topPropertiesCtx, {
+            type: 'bar',
+            data: {
+                labels: topPropertyLabels,
+                datasets: [{
+                    label: 'Revenue (₱)',
+                    data: topPropertyData,
+                    backgroundColor: 'rgba(236, 72, 153, 0.7)',
+                    borderColor: 'rgba(236, 72, 153, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '₱' + value.toLocaleString();
+                            },
+                            color: '#9CA3AF'
+                        },
+                        grid: {
+                            color: 'rgba(75, 85, 99, 0.5)'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            color: '#9CA3AF'
+                        },
+                        grid: {
+                            color: 'rgba(75, 85, 99, 0.5)'
+                        }
                     }
                 },
-                x: {
-                    ticks: {
-                        color: '#9CA3AF'
-                    },
-                    grid: {
-                        color: 'rgba(75, 85, 99, 0.5)'
-                    }
-                }
-            },
-            plugins: {
-                legend: {
-                    labels: {
-                        color: '#F9FAFB'
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#F9FAFB'
+                        }
                     }
                 }
             }
-        }
+        });
     });
 </script>

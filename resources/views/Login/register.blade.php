@@ -21,10 +21,17 @@
             </div>
         @endif
 
-        @if (session('success'))
+        @if (session('registration_success'))
             <div class="mb-4 p-2 bg-green-100 text-green-700 rounded">
-                {{ session('success') }}
+                {{ session('success_message') }}
             </div>
+            <script>
+                alert("{{ session('success_message') }}");
+                // Redirect to login page after showing the alert
+                setTimeout(function() {
+                    window.location.href = "{{ route('login') }}";
+                }, 1000);
+            </script>
         @endif
 
         <!-- Email/Password Form -->
@@ -55,6 +62,20 @@
             </div>
 
             <div>
+                <label class="block text-gray-700 font-medium mb-2">Role</label>
+                <div class="flex space-x-4">
+                    <label class="inline-flex items-center">
+                        <input type="radio" name="role" value="client" {{ request('role') == 'client' ? 'checked' : '' }} class="text-blue-600">
+                        <span class="ml-2">Tenant</span>
+                    </label>
+                    <label class="inline-flex items-center">
+                        <input type="radio" name="role" value="landlord" {{ request('role') == 'landlord' ? 'checked' : '' }} class="text-blue-600">
+                        <span class="ml-2">Landlord</span>
+                    </label>
+                </div>
+            </div>
+
+            <div>
                 <label for="password" class="block text-gray-700 font-medium mb-2">Password</label>
                 <input type="password" name="password" id="password" placeholder="Enter your password" required
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
@@ -81,6 +102,21 @@
             <a href="{{ route('login') }}" class="text-blue-500 hover:underline">Login</a>
         </p>
     </div>
+
+    <script>
+        // If role is passed in URL, make sure it's selected
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const role = urlParams.get('role');
+            
+            if (role) {
+                const radio = document.querySelector(`input[name="role"][value="${role}"]`);
+                if (radio) {
+                    radio.checked = true;
+                }
+            }
+        });
+    </script>
 
 </body>
 </html>
